@@ -1,100 +1,101 @@
 ---
 name: llms-txt
-description: Generate or update an llms.txt file at the root of a code repository, following the llmstxt.org spec — making the project navigable by language models. Use when the user asks to create llms.txt, generate an LLM index, document a repo for AI consumption, audit existing llms.txt, or invokes /llms-txt, /llms-txt full, /llms-txt validate.
+description: Generates, updates and validates an llms.txt file at the root of a repository following the llmstxt.org format, a curated index that tells language models which docs matter and in what order. Can also build llms-full.txt with the linked docs concatenated. Use when the user asks to create an llms.txt, make a repo LLM-friendly, generate an LLM index, or check or refresh an existing llms.txt.
 argument-hint: "[full|validate|update]"
+license: MIT
+compatibility: Any agent that can read and write files. The helper scripts are optional and need bash.
+metadata:
+  author: aelena
+  version: "1.0.0"
 ---
 
 # llms-txt
 
-Create a high-quality `llms.txt` file at the root of a repository, following the [llmstxt.org](https://llmstxt.org/) proposed standard. The file is a curated, machine-readable index of the project — a "table of contents for LLMs" — that fits comfortably in a model's context window.
+Create a high-quality `llms.txt` at the root of a repository, following the [llmstxt.org](https://llmstxt.org/) proposal: the project name, a one-sentence summary, and the canonical docs in priority order, small enough to fit in a model's context.
 
-## Why this exists
+## Modes
 
-LLMs reading a repo blind have to guess what matters. `llms.txt` lets a project *tell* them: here is the project, here is the summary, here are the canonical docs in priority order, here are the secondary resources you can skip if context is tight. It's `robots.txt` for the model era — except it helps the model do its job better, not worse.
+In Claude Code the command is `/llms-txt`; elsewhere the user asks in plain language.
 
-## Invocation
-
-The only slash command is `/llms-txt`; modes are arguments to it.
-
-| Trigger | Behavior |
+| Argument | Behavior |
 |---|---|
-| `/llms-txt` | Generate `llms.txt` at the repo root |
-| `/llms-txt full` | Also generate `llms-full.txt` (concatenated full docs, no truncation) |
-| `/llms-txt validate` | Validate an existing `llms.txt` against the spec |
-| `/llms-txt update` | Refresh an existing `llms.txt` with current repo state, preserving manual edits |
-| Natural language: "create an llms.txt", "make this repo LLM-friendly", "generate the llm index" | Same |
+| *(none)* | Generate `llms.txt` at the repo root |
+| `full` | Also generate `llms-full.txt`: the full text of every linked local doc |
+| `validate` | Check an existing `llms.txt` and report problems; change nothing |
+| `update` | Refresh an existing `llms.txt` from the current repo, keeping manual edits |
 
-### Stop / disable
+## Helper scripts (optional)
 
-Not really applicable — this is a one-shot generator, not a session mode. Just don't invoke it.
+`scripts/discover.sh` lists candidate files and `scripts/validate.sh` lints a finished `llms.txt`. When this skill is installed on disk, run them with bash from the skill's own directory (in Claude Code: `bash "${CLAUDE_SKILL_DIR}/scripts/discover.sh"`). When the skill was loaded without its files on disk, or there is no shell, do the same steps with your own file tools; the workflow says what each one covers.
 
-## Execution flow
+## Workflow
 
-Paths below (`scripts/`, `playbook/`, `checks/` and the rest) are relative to this skill's directory, `${CLAUDE_SKILL_DIR}`, not to the working directory, which is the user's project. Run a script as `bash "${CLAUDE_SKILL_DIR}/scripts/<name>.sh"` and read reference files from the same place.
+1. **Discover candidates.**
+   - metadata: `package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, `Gemfile`, `*.csproj` and similar
+   - root documents: `README*`, `CHANGELOG*`, `CONTRIBUTING*`, `ARCHITECTURE*`, `LICENSE`
+   - everything under `docs/` (`.md`, `.mdx`, `.rst`)
+   - other Markdown two or three levels deep
 
-1. **Discover candidates.** Run `scripts/discover.sh` to enumerate:
-   - Project metadata files: `README*`, `package.json`, `pyproject.toml`, `Cargo.toml`, `Gemfile`, `go.mod`, etc.
-   - Root-level markdown: `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `LICENSE`, `ARCHITECTURE.md`, etc.
-   - `docs/` directory contents (`.md`, `.mdx`, `.rst`)
-   - Other markdown at depth 2–3 (excluding `node_modules`, `.git`, `vendor`)
+   Skip `.git/`, `node_modules/`, `vendor/`, `target/`, `build/`, `dist/`, anything gitignored, and anything that looks like a secret (`.env*`, `*.pem`, `*key*`, `credentials*`, `*.secret`). Mention skipped secret-like files to the user.
 
-2. **Read and synthesize.** Read the README and primary metadata file. Extract:
-   - Project name (from `package.json:name`, `pyproject.toml:[project].name`, or README H1)
-   - One-sentence summary (from README's first paragraph or `package.json:description`)
-   - Longer context (1–2 paragraphs from the README intro, no headings)
+2. **Read and synthesise.** From the README and the main metadata file take:
+   - the project name (manifest `name`, else the README H1)
+   - a one-sentence summary (manifest `description`, else the README's first paragraph)
+   - one or two paragraphs of context with no headings
 
-3. **Categorize candidates** into H2 sections. Reasonable defaults:
-   - **Docs** — primary user-facing documentation
-   - **Examples** — sample code, tutorials, quickstarts
-   - **API Reference** — generated or hand-written API docs
-   - **Optional** — secondary resources (CHANGELOG, contributing guides, RFCs, internal notes)
+3. **Categorise** the candidates into H2 sections. Defaults:
+   - **Docs**: primary user-facing documentation
+   - **Examples**: samples, tutorials, quickstarts
+   - **API Reference**: generated or hand-written API docs
+   - **Optional**: changelog, contributing guide, RFCs, internal notes
 
-   The `## Optional` section has special meaning in the spec: LLMs with tight context budgets should skip it. Put anything non-essential there.
+   `## Optional` has a defined meaning in the format: a model short on context may skip it. Put everything non-essential there and nothing essential.
 
-4. **Generate `llms.txt`** following the format in `format.md`. Strict structure:
-   ```
+4. **Write the draft** in exactly this shape (the full rules are in `format.md`):
+
+   ```markdown
    # Project Name
 
-   > One-sentence summary in a blockquote.
+   > One-sentence summary.
 
-   Optional 1-2 paragraph context, no headings.
+   One or two paragraphs of context, no headings.
 
-   ## Section
-   - [Title](relative-or-absolute-url): one-line description
-   - [Title](url): description
+   ## Docs
+   - [Title](docs/getting-started.md): why a model should read this
 
    ## Optional
-   - [Title](url): description
+   - [Changelog](CHANGELOG.md): release history
    ```
 
-5. **Validate** with `scripts/validate.sh`. If errors, fix and re-validate.
+5. **Validate.** Check: exactly one H1 and it is the first line; a blockquote summary directly after it; no heading deeper than H2; every list item is `- [Title](url)` or `- [Title](url): description`; every relative link resolves to a file that exists; no duplicate links. Fix and re-check until clean.
 
-6. **Preview** the generated file to the user before writing it. Ask confirmation.
+6. **Preview, then write.** Show the file and ask before writing `./llms.txt`. If one exists, show a diff and ask before replacing it.
 
-7. **Write** to `./llms.txt`. If a file already exists, **diff against it** and ask before overwriting — preserve any manual sections the user added.
+7. **`full` only:** write `llms-full.txt` with the content of each linked local file in order, each preceded by `# File: <path>`. Report its size; if it exceeds roughly 100k tokens, say so and suggest trimming the Optional section from it.
 
-8. **Optional `llms-full.txt`** (only if `full` arg given): concatenate the full content of every linked doc into a single file, with `# File: <path>` headers between them. This is the "give me everything" variant.
+### `update`
 
-## Safety guardrails
+Treat the existing file as curated. Keep its section names, order and hand-written descriptions. Add links for new docs, remove links whose target no longer exists, and refresh the summary only if the README's changed. Show the diff before writing.
 
-- **Never overwrite an existing `llms.txt` without preview + confirmation.** It may contain manual curation.
-- **Never include secrets** in the generated file. Skip any candidate file matching `.env*`, `*.pem`, `*key*`, `credentials*`, `*.secret`. Warn the user if found.
-- **Never link to private paths** (anything inside `.git/`, `node_modules/`, `vendor/`, `target/`, `build/`, `dist/`).
-- **Don't invent URLs.** All links must point to real files in the repo (relative paths) or URLs explicitly present in the README. Don't guess the project's homepage.
-- **Respect `.gitignore`.** If a candidate file is gitignored, don't index it.
+### `validate`
 
-## Style rules for the generated file
+Run the checks in step 5 against the existing file and report each problem with its line number and a fix. End with one line: valid, or the number of errors.
 
-- **H1 is the project name**, nothing else. Not a slogan, not a tagline.
-- **Blockquote summary is one sentence**, present tense, factual. No marketing language.
-- **Descriptions on link items are one line**, ~12 words max. Tell the LLM *why* this file matters, not what it says verbatim.
-- **Order matters within a section** — most important first. The model may stop reading partway through.
-- **No emojis**, no decorative markdown, no nested lists. The format is intentionally flat.
-- **Prefer relative paths** for files in the repo (`docs/getting-started.md`), absolute URLs only for external resources.
+## Style of the generated file
 
-## Files in this skill
+- The H1 is the project name and nothing else.
+- The summary is one factual sentence in the present tense, with no marketing language.
+- Each description is one line of about twelve words that says why the file matters, not what it literally contains.
+- Order within a section is by importance, because a model may stop reading partway.
+- No emojis, no nested lists, no decorative Markdown.
+- Relative paths for files in the repo; absolute URLs only for external resources.
 
-- `SKILL.md` — this file
-- `format.md` — the llmstxt.org format reference, distilled
-- `scripts/discover.sh` — enumerate candidate files for indexing
-- `scripts/validate.sh` — lint a generated `llms.txt` against spec basics
+## Guardrails
+
+- Link only to files that exist in the repo or URLs already written in the README or manifest. Never guess a homepage or docs URL.
+- Never index a secret-like, gitignored or build-output file.
+- Never replace an existing `llms.txt` without showing the diff and getting a yes.
+
+## Reference files
+
+- `format.md`: the llmstxt.org format in detail, with edge cases. Read it before generating if the repo is unusual (monorepo, docs site, no README).

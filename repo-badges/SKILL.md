@@ -1,139 +1,97 @@
 ---
 name: repo-badges
-description: Automatically detect repo characteristics and add all relevant shields.io badges to README.md. Detects CI/CD, package managers, languages, frameworks, license, code quality tools, coverage, community links, and more. Use when the user asks to add badges, shields, add README badges, badge up a repo, or invokes /repo-badges.
+description: Detects a repository's CI, package registry, language, license, code quality, docs and community setup, then builds a grouped set of shields.io badges and inserts them into the README inside a managed block. Every badge is justified by a file in the repo, and dynamic badges are checked for a valid response. Use when the user asks to add badges or shields to a README, refresh or remove existing badges, or "badge up" a repo.
 argument-hint: "[preview|minimal|full|update|remove] [--style <style>]"
+license: MIT
+compatibility: Any agent that can read and write files. Verifying badges needs network access to img.shields.io. The helper script is optional and needs bash.
+metadata:
+  author: aelena
+  version: "1.0.0"
 ---
 
 # repo-badges
 
-Scan a repository, detect its toolchain, services, and metadata, then generate a complete, well-organized set of shields.io badges and insert them into the README. Badges are dynamic (auto-updating from live services) wherever possible, falling back to static shields.io badges only when no live endpoint exists.
+Scan a repository, work out which shields.io badges it has earned, and insert them into the README as a grouped block. Prefer dynamic badges, which update themselves from the live service, and use static ones only where no live endpoint exists.
 
-## Why this exists
+## Modes
 
-Good badges give a reader instant signal: Is this maintained? What's it built with? Is CI green? What license? How do I install it? Manually assembling badge URLs is tedious and error-prone. This skill automates the entire process — detection, URL construction, grouping, and insertion — so the README is informative from the first glance.
+In Claude Code the command is `/repo-badges`; elsewhere the user asks in plain language.
 
-## Invocation
-
-| Trigger | Behavior |
+| Argument | Behavior |
 |---|---|
-| `/repo-badges` | Detect and insert all relevant badges into README.md |
-| `/repo-badges preview` | Show badge markdown without modifying any files |
-| `/repo-badges minimal` | Only essential badges: build status, version, license |
-| `/repo-badges full` | Include every applicable badge, even optional/secondary ones |
-| `/repo-badges update` | Re-detect and refresh existing badge section, preserving manual additions |
-| `/repo-badges remove` | Remove the badge section from README.md |
-| `/repo-badges --style <style>` | Use a specific style: `flat` (default), `flat-square`, `plastic`, `for-the-badge`, `social` |
-| Natural language: "add badges to readme", "shield up this repo", "add shields to the readme" | Same as `/repo-badges` |
+| *(none)* | Detect and insert priority 1 and 2 badges |
+| `preview` | Show the badge Markdown; change no file |
+| `minimal` | Priority 1 only: build status, version, license |
+| `full` | Every applicable badge, including activity metrics |
+| `update` | Re-detect and refresh the managed block, leaving manual badges alone |
+| `remove` | Delete the managed block |
+| `--style <style>` | `flat` (default), `flat-square`, `plastic`, `for-the-badge`, `social` |
 
-### Stop / disable
-Not session-based. One-shot generator. Just don't invoke it.
+## Helper script (optional)
 
-## Execution flow
+`scripts/detect.sh` lists the config files and manifests that the detectors look for. When this skill is installed on disk, run it with bash from the skill's own directory (in Claude Code: `bash "${CLAUDE_SKILL_DIR}/scripts/detect.sh"`). Otherwise find the same files with your own file tools, guided by the detector files.
 
-Paths below (`scripts/`, `playbook/`, `checks/` and the rest) are relative to this skill's directory, `${CLAUDE_SKILL_DIR}`, not to the working directory, which is the user's project. Run a script as `bash "${CLAUDE_SKILL_DIR}/scripts/<name>.sh"` and read reference files from the same place.
+## Workflow
 
-1. **Read the README.** Read `README.md` (or `readme.md`, `README.rst`, `README`). If none exists, ask the user if they want one created. Note any existing badge section (look for consecutive image links at the top, or a section between `<!-- badges-start -->` / `<!-- badges-end -->` markers).
+1. **Read the README** (`README.md`, `readme.md`, `README.rst` or `README`). If there is none, ask whether to create one. Note any existing badges: a block between `<!-- badges-start -->` and `<!-- badges-end -->`, or consecutive image links near the top.
 
-2. **Detect repo owner and name.** The origin remote (run when the skill loads, or first if Claude Code hands it over): !`git remote get-url origin 2>/dev/null || true`
+2. **Establish `owner/repo`.** Run `git remote get-url origin`. If that gives nothing, use the `repository` field of the manifest, then links already in the README, then ask. Most dynamic badges need it, so do not continue on a guess.
 
-   If that is empty, extract from:
-   - Git remote URL (`git remote get-url origin`)
-   - `package.json` → `repository` field
-   - Existing README links
-   - Ask the user if not determinable
-   
-   This is critical — most dynamic badges need `owner/repo`.
+3. **Detect.** Work through the detectors, reading each file as you reach its category:
 
-3. **Run detection.** For each detector in `detectors/`, scan the repo for matching files and config. Each detector outputs a list of applicable badges with:
-   - Category (for grouping)
-   - Priority (1 = must-have, 2 = recommended, 3 = optional)
-   - Badge markdown (with correct shields.io URL)
-   - Link target (where the badge should link to)
-
-   Detection order and categories:
-   
-   | Priority | Category | Detector | What it looks for |
-   |----------|----------|----------|-------------------|
-   | 1 | Status | `detectors/ci.md` | GitHub Actions, Travis, CircleCI, Jenkins, GitLab CI, Azure Pipelines |
+   | Priority | Category | Detector | Looks for |
+   |---|---|---|---|
+   | 1 | Status | `detectors/ci.md` | GitHub Actions, GitLab CI, CircleCI, Travis, Jenkins, Azure Pipelines |
    | 1 | Package | `detectors/package.md` | npm, PyPI, crates.io, Maven, NuGet, RubyGems, Go, Packagist, Hex, pub.dev |
-   | 1 | Meta | `detectors/meta.md` | License, language, repo size, last commit |
+   | 1 | Meta | `detectors/meta.md` | license, top language, repo size, last commit |
    | 2 | Quality | `detectors/quality.md` | Codecov, Coveralls, Codacy, Code Climate, SonarCloud, linters |
-   | 2 | Community | `detectors/community.md` | Discord, Slack, Twitter, discussions, contributors |
-   | 2 | Docs | `detectors/docs.md` | Docs site, wiki, API docs, Storybook |
-   | 3 | Activity | `detectors/activity.md` | Stars, forks, issues, PRs, commit activity, downloads |
+   | 2 | Community | `detectors/community.md` | Discord, Slack, discussions, contributors |
+   | 2 | Docs | `detectors/docs.md` | docs site, API docs, Storybook |
+   | 3 | Activity | `detectors/activity.md` | stars, forks, issues, PRs, commit activity, downloads |
 
-4. **Filter by mode.**
-   - `minimal`: priority 1 only
-   - default: priority 1 + 2
-   - `full`: all priorities
+   For each badge record its category, priority, image URL, link target and the file that justifies it.
 
-5. **Apply style.** Default is `flat`. If user specified `--style`, apply it to all badge URLs via `?style=<style>` query param. If existing badges use a consistent style, match it.
+4. **Filter by mode** and **apply the style.** If existing badges share a style and the user named none, match it.
 
-6. **Compose badge section.** Group badges by category. Use the layout rules from `templates/layout.md`. Wrap in HTML comments for future updates:
+5. **Compose the block** using the grouping and ordering in `templates/layout.md`, wrapped in the markers:
+
    ```markdown
    <!-- badges-start -->
+   [![CI](https://img.shields.io/github/actions/workflow/status/owner/repo/ci.yml?style=flat)](https://github.com/owner/repo/actions)
    <!-- badges-end -->
    ```
 
-7. **Preview.** Show the generated badge markdown to the user. Display a summary table: N badges detected across M categories.
+6. **Preview.** Show the block and a summary table of badge, category and the evidence for it. In `preview` mode stop here.
 
-8. **Insert into README.**
-   - If `<!-- badges-start -->` / `<!-- badges-end -->` markers exist: replace content between them.
-   - If existing badges detected at top of file: replace them (after confirmation).
-   - Otherwise: insert after the first H1 heading.
-   - Never overwrite without showing the diff first.
+7. **Insert.** Show the diff before writing.
+   - Markers present: replace what is between them.
+   - Unmarked badges at the top: ask before replacing them.
+   - Neither: insert after the first H1.
 
-9. **Verify endpoints resolve.** For each *dynamic* badge inserted (any URL on `img.shields.io/<service>/...` that is not `/badge/...`), fetch the `.json` form of the URL and inspect the `message` field. Report a table of `endpoint → message` to the user. If any return `invalid`, `not found`, or similar:
-   - shields.io caches responses for ~1 hour. A freshly-pushed repo (or freshly-added `LICENSE`) routinely poisons the cache with `invalid` because shields.io queried GitHub before the new state propagated. Don't rewrite the URL — the cache will clear on its own.
-   - **Exception — license badge with a newly-added `LICENSE`:** if the `LICENSE` file is uncommitted, in the staging area, or was added in the most recent commit, prefer the **static fallback** documented in `detectors/meta.md` (the `shields.io/badge/license-{spdx}-blue` form) so the badge resolves immediately. Switch to the dynamic GitHub endpoint on a later `/repo-badges update` once the cache warms.
-   - Also confirm valid markdown image syntax in the inserted block.
+8. **Verify.** For each dynamic badge (an `img.shields.io` URL that is not `/badge/...`), fetch the same URL with `.json` appended to the path and read its `message` field. Report badge and message in a table. This is the only network access the skill makes; if the host has no network access, say verification was skipped.
+   - `invalid` or `not found` on a repo or `LICENSE` pushed within the last hour is usually the shields.io cache, which clears by itself. Do not rewrite a correct URL because of it.
+   - Exception: when the `LICENSE` file is uncommitted or arrived in the latest commit, use the static license badge from `detectors/meta.md` so it renders now, and note that `update` can switch it to the dynamic one later.
+   - Any other failure means wrong parameters: fix them or drop the badge.
 
-## Badge URL construction
+## Badge URL rules
 
-All badges use `https://img.shields.io/` as the base. Refer to `catalog/shields-endpoints.md` for the complete endpoint reference.
+- Base is `https://img.shields.io/`. Endpoint patterns are in `catalog/shields-endpoints.md`.
+- Static form: `https://img.shields.io/badge/{label}-{message}-{color}`. In label and message, encode a space as `%20`, a hyphen as `--` and an underscore as `__`.
+- Always set `?style=` so the row is uniform, and always wrap the image in a link: `[![alt](image-url)](target-url)`.
+- Add `logo=` where a Simple Icons slug exists.
+- Colours: `brightgreen`, `green`, `yellow`, `orange`, `red`, `blue`, `lightgrey`, or hex without `#`.
 
-**Dynamic badges** (auto-updating):
-```
-![Build](https://img.shields.io/github/actions/workflow/status/{owner}/{repo}/{workflow}?style=flat)
-![npm](https://img.shields.io/npm/v/{package}?style=flat)
-![License](https://img.shields.io/github/license/{owner}/{repo}?style=flat)
-```
+## Guardrails
 
-**Static badges** (manual, for things without a live endpoint):
-```
-![Badge](https://img.shields.io/badge/{label}-{message}-{color}?style=flat)
-```
+- **Every badge needs evidence**: a config file, a manifest entry or an explicit request. No badge for a service the repo does not use.
+- **Read names, never guess them.** The package name comes from the manifest and the workflow filename from `.github/workflows/`.
+- **No hard-coded values** such as a version number where a dynamic endpoint exists.
+- **Skip what you cannot resolve** and list it in the summary instead of inserting a dead badge.
+- **Touch only the managed block.** Badges and content outside the markers belong to the user; change them only after an explicit yes.
 
-**Rules:**
-- Always URL-encode spaces as `%20` and hyphens as `--` in label/message segments
-- Always include `?style=` param for consistency
-- Always wrap in a link: `[![alt](img-url)](link-url)`
-- Use `logo=` param to add icons where a SimpleIcons slug exists
-- Use standard colors: `brightgreen`, `green`, `yellow`, `orange`, `red`, `blue`, `lightgrey` — or hex without `#`
+## Reference files
 
-## Safety guardrails
-
-- **Never overwrite README content outside the badge section** without explicit confirmation.
-- **Never guess the package name.** Read it from the manifest file (`package.json`, `Cargo.toml`, etc.). If ambiguous, ask.
-- **Never assume CI workflows exist.** Check `.github/workflows/` and read the YAML to get the actual workflow filename.
-- **Never hardcode badge values** (like version numbers) when a dynamic endpoint exists.
-- **Don't add badges for services the repo doesn't use.** Every badge must be justified by a detected config file, manifest, or explicit user request.
-- **Preserve existing manual badges.** If the user added custom badges outside the managed section, don't touch them.
-- **Don't add dead badges.** If you can't determine the correct endpoint parameters, skip the badge and note it in the summary.
-
-## Files in this skill
-
-- `SKILL.md` — this file
-- `catalog/shields-endpoints.md` — complete shields.io endpoint reference with URL patterns
-- `detectors/ci.md` — CI/CD pipeline detection (GitHub Actions, Travis, CircleCI, etc.)
-- `detectors/package.md` — package manager and registry detection
-- `detectors/meta.md` — license, language, and repo metadata detection
-- `detectors/quality.md` — code quality and coverage tool detection
-- `detectors/community.md` — community channels and social links
-- `detectors/docs.md` — documentation site and API docs detection
-- `detectors/activity.md` — repo activity and popularity metrics
-- `templates/layout.md` — badge grouping and ordering rules
-- `scripts/detect.sh` — enumerate repo characteristics for badge detection
-- `examples/full-badges.md` — example output with all badge categories
-- `examples/minimal-badges.md` — example minimal output
-- `README.md` — public-facing skill documentation
+- `detectors/*.md`: per-category detection rules and badge definitions
+- `catalog/shields-endpoints.md`: shields.io endpoint reference
+- `templates/layout.md`: grouping and ordering
+- `examples/minimal-badges.md`, `examples/full-badges.md`: expected output

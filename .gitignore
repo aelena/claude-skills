@@ -4,3 +4,6 @@
 .DS_Store
 Thumbs.db
 *.swp
+
+# Marketplace zips built by package.ps1
+/dist/

@@ -105,6 +105,21 @@ Built by [Antonio Elena](https://aelena.com). Advisory work at [sig-intent.com](
 
 ## Changelog
 
+### 2026-11-13: the skills work without a local install
+
+A review of all eight skills for agents other than Claude Code and for marketplaces that deliver a skill over MCP, where the skill's files are not on the user's disk and nothing can be installed.
+
+- **Scripts are accelerators, not requirements.** Every SKILL.md used to say "run `scripts/x.sh`" and stop. Each workflow step now says what to collect, so an agent with no shell, or without the skill's files on disk, does the step with its own tools. With a local install the scripts run as before through `${CLAUDE_SKILL_DIR}`.
+- **Descriptions say what the skill does and when to use it, and nothing else.** They no longer list slash commands, including `/audit` and `/seo-geo`, which `seo-geo-audit` still advertised although they never existed. All are under 600 characters.
+- **Standard frontmatter.** `license`, `compatibility` and `metadata.version` from the Agent Skills format, next to Claude Code's `argument-hint`. `memoria` gains the `argument-hint` it lacked.
+- **The `` !`command` `` lines are now ordinary first steps.** Outside Claude Code the syntax is noise, and in Claude Code on Windows it was already delivered as "run this first". The 2026-10-26 entry below describes the earlier choice.
+- **SKILL.md files carry instructions only.** The "Why this exists" pitches and the file inventories moved out; what remains of the inventory is a short list saying when to read each reference file. Every skill now states its output format.
+- **`memoria` works without its hooks.** Reading the file at the start of a session and the `init` routine are written out as steps. The hooks remain an optional Claude Code upgrade, and the skill asks before touching settings.
+- **`break-time` states its requirements first.** It is a local hook and does nothing without one, so it says so instead of pretending to keep time.
+- **`poet-commit` commits with `git commit -F -`** when its script is not on disk, and the token report is limited to Claude Code with a local install.
+- **`seo-geo-audit` gains an optional `live <domain>` mode.** Where the host provides answer-engine tools (ChatGPT or Perplexity answers, Google AI Overviews), it checks whether the site is cited today and ties each gap to an audit finding. The results are reported and not scored.
+- **`package.ps1`** builds one zip per skill into `dist/`: a single top-level folder, text files only, with frontmatter checks.
+
 ### 2026-10-26: the older skills catch up with Claude Code
 
 A review of the seven skills that predate `memoria`, against what skills and hooks can do now.

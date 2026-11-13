@@ -1,98 +1,86 @@
 ---
 name: break-time
-description: Track wall-clock time across a Claude Code session and nudge the user to take a break at configurable intervals (default 45/90/120 minutes). Uses a UserPromptSubmit hook to inject break reminders into the next response. Includes commands to snooze and reset the timer. Use when the user asks to set up break reminders, work-rest cycles, time-aware nudges, says "snooze break-time", "when's my next break", "I'm taking a break now", or invokes /break-time.
+description: Tracks how long the user has been actively working in Claude Code and has Claude suggest a break at set intervals (45, 90 and 120 minutes by default), with commands to check, snooze, reset and configure the timer. Runs from a local UserPromptSubmit hook, so it needs Claude Code and a local install. Use when the user asks to set up break reminders or work-rest nudges, or says "when's my next break", "snooze break-time" or "I'm taking a break now".
 argument-hint: "[next | snooze <minutes> | reset | configure]"
+license: MIT
+compatibility: Claude Code only, installed on disk with bash available. Depends on a UserPromptSubmit hook in the user's Claude Code settings and does nothing without it.
+metadata:
+  author: aelena
+  version: "1.0.0"
 ---
 
 # break-time
 
-An ambient skill that nudges you to take a break when you've been heads-down too long. Claude itself can't track wall-clock time across responses — it only sees the conversation. **Hooks** run *outside* Claude in the harness and can inject context Claude wouldn't otherwise have. That's how this works.
+Nudges the user to take a break after a long stretch of work. A model cannot measure wall-clock time between responses; a hook can, because it runs in the harness on every prompt. The hook does the timing and hands Claude one line of context when a break is due.
 
-If you've never written a hook, read `HOOKS-101.md` first. It's a standalone tutorial — copy-paste-friendly, ~15 minutes to read, and it's the foundation for *any* ambient skill you might want to build later.
+## Requirements
 
-## What it does
+This skill is a hook plus commands to manage it. It works only where all of these hold:
 
-- Tracks the start of the current "active session" (resets after 10 minutes of idle).
-- On every prompt you submit, computes how long you've been actively working.
-- When you cross a configurable threshold (default 45, 90, 120 minutes), injects a one-shot nudge into Claude's context. Claude will mention it briefly in its next response, in its own voice, before answering your question.
-- You can snooze it (`/break-time snooze 60`) or reset it (`/break-time reset`).
-- Each threshold fires only once per active session — no spam.
+- Claude Code, with this skill's files on disk at `~/.claude/skills/break-time/`
+- bash (Git Bash on Windows)
+- the `UserPromptSubmit` hook from `example-settings.json` present in `~/.claude/settings.json`
 
-## Current state
+If the skill is loaded in any other setting, say plainly that break-time needs a local Claude Code install and point to *Installation*. Do not imitate the timer by guessing at elapsed time.
 
-The output of this command, run when the skill loads (or, where Claude Code hands it over instead, run it first). `/break-time` with no argument needs nothing else:
+## What the hook does
 
-!`bash "${CLAUDE_SKILL_DIR}/scripts/state.sh" || true`
+- Records the start of the active session, and starts a new one after 10 minutes without a prompt.
+- On every prompt, computes the time worked in the current session.
+- When a threshold is crossed, prints one short reminder, which the harness adds to Claude's context. Each threshold fires once per session.
+- While snoozed, keeps counting and prints nothing.
 
-## Invocation
+## When a reminder arrives
 
-The skill is two things: a **passive hook** (runs automatically once installed) and a few **active commands** for managing it. The only slash command is `/break-time`; Claude Code derives it from the directory name. Everything else is an argument to it, or plain language.
+Mention the break in one sentence in your own words at the start of the reply, then answer what the user asked. Do not repeat it later in the reply, do not withhold or shorten the answer, and do not bring it up again until the hook sends another.
 
-Run the scripts as `bash "${CLAUDE_SKILL_DIR}/scripts/<name>.sh"`. The working directory is the user's project, not this skill.
+## Commands
 
-| Trigger | Behavior |
+Start from the current state: run `bash "${CLAUDE_SKILL_DIR}/scripts/state.sh"`. `/break-time` with no argument needs nothing else.
+
+| Argument or phrase | Do |
 |---|---|
-| *(automatic)* | The hook fires on every prompt. No invocation needed once installed. |
-| `/break-time` | Show current state (above): how long the active session has been running, when the next threshold fires, snooze status. |
-| `/break-time next` | Show only the next scheduled nudge (`scripts/next.sh`: when it fires, ETA, whether snooze will mute it). |
-| `/break-time snooze [N]` | Snooze nudges for N minutes, default 60 (`scripts/snooze.sh N`). |
-| `/break-time reset` | Reset the active session timer, treating *now* as session start (`scripts/reset.sh`). |
-| `/break-time configure` | Walk the user through editing thresholds in `~/.claude/break-time.conf`. |
-| Natural language: "snooze break-time", "show next break-time", "when's my next break?", "I'm taking a break now", "stop the timer" | Same |
+| *(none)* | Report the state: time worked this session, next threshold, snooze status |
+| `next` · "when's my next break" | `scripts/next.sh`: when the next reminder fires and whether a snooze will mute it |
+| `snooze [N]` · "snooze break-time" | `scripts/snooze.sh N`: silence reminders for N minutes, 60 by default |
+| `reset` · "I'm taking a break now" | `scripts/reset.sh`: treat now as the start of a new session |
+| `configure` | Help the user edit `~/.claude/break-time.conf` |
 
-### Disable
-Remove the hook block from `~/.claude/settings.json`. The skill files can stay; without the hook wired up, they're inert.
-
-## Installation
-
-1. Copy `break-time/` to `~/.claude/skills/break-time/`.
-2. Add the hook block from `example-settings.json` to your `~/.claude/settings.json` (the file already exists; merge, don't overwrite). The hook stays in settings rather than in this skill's frontmatter on purpose: frontmatter hooks register only once the skill is invoked, and a break reminder has to run in sessions where nobody invoked anything.
-3. Restart Claude Code so the harness picks up the new hook.
-4. That's it. The hook runs on every prompt from now on.
-
-Full beginner walkthrough is in `HOOKS-101.md`.
-
-## How the hook works (mechanically)
-
-1. You submit a prompt.
-2. The harness calls `bash ~/.claude/skills/break-time/scripts/check_break.sh` *before* Claude sees the prompt.
-3. The hook reads `~/.claude/break-time.state` (a flat key-value file), computes elapsed time, and decides if any threshold has been crossed.
-4. If a threshold fires, the hook prints the nudge to stdout as plain text. For `UserPromptSubmit`, the harness adds plain stdout to Claude's context and labels it as hook output itself, so the script does not wrap it in tags.
-5. Claude sees the reminder and weaves it into its response: *"By the way, you've been heads-down for 90 minutes — stand up and walk for five before we keep going. Now, about your question..."*
-6. Each fired threshold is recorded in the state file so it doesn't fire again until the active session resets.
+Run each as `bash "${CLAUDE_SKILL_DIR}/scripts/<name>.sh"`, and report its output in one or two lines.
 
 ## Configuration
 
-State and config live in `~/.claude/`:
-- `break-time.state` — runtime state (session_start, fired thresholds, snooze)
-- `break-time.conf` — optional user config (thresholds, idle gap, message style)
-
-If `break-time.conf` is missing, defaults are used:
+`~/.claude/break-time.conf` is optional. Defaults:
 
 ```bash
-THRESHOLDS="45 90 120"   # minutes — when to nudge
-IDLE_GAP=10              # minutes of idle = new session
-STYLE=friendly           # friendly | aggressive | poetic
+THRESHOLDS="45 90 120"   # minutes worked at which to remind
+IDLE_GAP=10              # minutes without a prompt that start a new session
+STYLE=friendly           # friendly | aggressive | poetic (a haiku)
 ```
 
-`STYLE=poetic` makes the nudge a haiku (cross-skill love letter to `poet-commit`).
+For `configure`, ask what the user wants changed, show the resulting file and write it after a yes.
 
-## Safety guardrails
+## Installation
 
-- **Never blocks a prompt.** The hook always exits 0 — if it fails, the user's work is unaffected.
-- **Always logs to a file** (`~/.claude/break-time.log`) so debugging is possible without surfacing errors in-band.
-- **Capped output.** The nudge is one short paragraph. Never floods the context window.
-- **Snooze respected always.** If the user has snoozed, the hook still tracks time but emits nothing.
-- **No network calls.** Pure local file I/O. Never delays the prompt.
+1. Put this folder at `~/.claude/skills/break-time/`.
+2. Merge the hook block from `example-settings.json` into `~/.claude/settings.json`. Merge; do not replace the file. This is a change to the user's agent configuration, so show them the block and make the edit only if they ask you to.
+3. Restart Claude Code.
 
-## Files in this skill
+The hook lives in settings and not in this skill's frontmatter because frontmatter hooks register only after the skill has been invoked, and a break reminder has to run in sessions where nobody invoked anything.
 
-- `SKILL.md` — this file
-- `HOOKS-101.md` — **standalone tutorial on writing hooks** (publishable)
-- `example-settings.json` — copy-paste hook config for `~/.claude/settings.json`
-- `scripts/check_break.sh` — the hook itself
-- `scripts/snooze.sh` — snooze nudges for N minutes
-- `scripts/reset.sh` — reset the active session timer
-- `scripts/state.sh` — print current state (the command under *Current state* above)
-- `scripts/next.sh` — print just the next scheduled nudge (used by `/break-time next`)
-- `README.md` — short install instructions
+To turn it off, remove the hook block. The files can stay; without the hook they do nothing.
+
+## How the hook behaves
+
+- **It never blocks a prompt.** It always exits 0, so a failure costs the user nothing.
+- **It is local.** It reads and writes `~/.claude/break-time.state` and logs errors to `~/.claude/break-time.log`. No network access.
+- **Its output is one short paragraph**, at most once per threshold.
+
+If reminders are not arriving, check in this order: the hook block is in settings, Claude Code was restarted, `break-time.log` has no errors, and `state.sh` shows a session start time.
+
+## Reference files
+
+- `HOOKS-101.md`: a tutorial on writing Claude Code hooks, using this one as the example. Read it when the user wants to understand or change the hook.
+- `example-settings.json`: the hook block
+- `scripts/check_break.sh`: the hook
+- `scripts/state.sh`, `next.sh`, `snooze.sh`, `reset.sh`: the commands above

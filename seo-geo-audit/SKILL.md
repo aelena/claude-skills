@@ -1,100 +1,88 @@
 ---
 name: seo-geo-audit
-description: Audit a frontend codebase for both classical SEO (meta tags, semantic HTML, structured data, sitemaps) and GEO (Generative Engine Optimization — how easily LLMs can extract, cite, and reason about your content). Reads HTML, JSX, TSX, MDX, Astro, Vue, and Svelte source files; produces a markdown report card with file:line citations and concrete fixes. Use when the user asks for an SEO audit, GEO audit, LLM-friendliness check, structured data review, or invokes /audit, /seo-geo, /seo-geo-audit.
-argument-hint: "[deep] [seo|geo] [fix] [path] [report.md] [json] [csv] [sarif]"
+description: Audits a frontend codebase for classical SEO (titles, meta tags, semantic HTML, structured data, sitemaps) and for GEO, Generative Engine Optimization, meaning how easily language models can extract, cite and reason about the content. Reads HTML, JSX, TSX, MDX, Astro, Vue and Svelte source and produces a graded report card with file:line citations and concrete fixes, optionally as JSON, CSV or SARIF. Use when the user asks for an SEO audit, a GEO or AI-visibility audit, an LLM-friendliness check, or a structured data review of a site's source code.
+argument-hint: "[deep] [seo|geo] [fix] [path] [report.md] [json] [csv] [sarif] [live <domain>]"
+license: MIT
+compatibility: Any agent that can read files. The helper scripts are optional and need bash; CSV and SARIF export needs Python 3.8+. The live mode needs answer-engine tools supplied by the host.
+metadata:
+  author: aelena
+  version: "1.0.0"
 ---
 
 # seo-geo-audit
 
-Audit a frontend repository for **classical SEO** (the things Google's crawler cares about) and **GEO** — Generative Engine Optimization, the things *LLMs* care about when they read your content. Outputs a markdown report card with severities, `file:line` citations, and concrete fixes.
+Audit a frontend repository for **classical SEO**, what a search crawler needs, and **GEO**, what a language model needs in order to extract, cite and reason about the content. The output is a report card with a grade per category, severities, `file:line` citations and a concrete fix for each finding.
 
-The novel value is GEO. Classical SEO scanners have existed for years. But "is your site easy for a language model to extract, cite, and reason about?" is a question only Claude can really answer — because Claude is the consumer.
+Most checks here are judgement, not pattern matching. A scanner can tell that a meta description exists; this audit says whether it is a good one, and whether a paragraph could be quoted by an answer engine without its surrounding page.
 
-## Invocation
+## Modes
 
-**The only slash command is `/seo-geo-audit`.** Claude Code derives it from the
-skill's directory name, so `/audit` and `/seo-geo` do not exist as commands and
-will not autocomplete. They *do* work as natural-language triggers — they are
-listed in the `description` frontmatter, so "run an audit" or "check my
-structured data" will reach this skill.
+In Claude Code the command is `/seo-geo-audit`; elsewhere the user asks in plain language. The audit reads source from disk in the current working directory.
 
-### The argument is a mode, not a target
-
-`/seo-geo-audit` audits the **current working directory**. It reads source from
-disk and never fetches a URL, so a domain name is not a valid argument — see
-*Safety guardrails*. To audit a different checkout, pass its path.
-
-| Invocation | Behavior |
+| Argument | Behavior |
 |---|---|
-| `/seo-geo-audit` | Standard audit of the cwd: SEO + GEO, root-level + key routes, ~30 files max |
-| `/seo-geo-audit deep` | Walk all routes/pages discoverable in the repo. Slower, more thorough |
-| `/seo-geo-audit seo` | Classical SEO only |
-| `/seo-geo-audit geo` | GEO only |
-| `/seo-geo-audit fix` | Audit, then propose concrete file edits for each high-severity finding (ask before each edit) |
-| `/seo-geo-audit report.md` | Write the report to a file instead of showing it inline |
-| `/seo-geo-audit ../other-site` | Audit that path instead of the cwd. Pass it through to every script as the `repo-root` argument they already accept |
-| `/seo-geo-audit json` | Also write `seo-geo-audit.json` — the canonical machine-readable result |
-| `/seo-geo-audit csv` | Also write `seo-geo-audit.csv`, one row per occurrence. Implies `json` |
-| `/seo-geo-audit sarif` | Also write `seo-geo-audit.sarif` for GitHub code scanning. Implies `json` |
-| Natural language: "audit this site for SEO", "is this LLM-friendly", "check my structured data" | Same |
+| *(none)* | SEO and GEO over root-level files and key routes, about 30 files |
+| `deep` | Every route and page discoverable in the repo |
+| `seo` · `geo` | That half only |
+| `fix` | After the audit, propose an edit for each high-severity finding and ask before each one |
+| `<path>` | Audit that directory instead of the cwd |
+| `<name>.md` | Write the report to that file instead of showing it inline |
+| `json` | Also write `seo-geo-audit.json`, the canonical machine-readable result |
+| `csv` | Also write `seo-geo-audit.csv`, one row per occurrence (implies `json`) |
+| `sarif` | Also write `seo-geo-audit.sarif` for GitHub code scanning (implies `json`) |
+| `live <domain>` | Add the live answer-engine check described below |
 
-Modes combine where it makes sense: `/seo-geo-audit deep geo report.md` runs a
-deep GEO-only audit and writes it to `report.md`, and the output formats stack
-freely — `/seo-geo-audit deep json csv sarif` produces all three alongside the
-markdown. The markdown report is always produced; formats are additive, never a
-replacement for it. A token that is neither a
-known mode nor an existing directory is an error — say so rather than silently
-auditing the cwd, which is how a domain name ends up looking like a successful
-run over the wrong repository.
+Arguments combine: `deep geo report.md`, `deep json csv sarif`. The Markdown report is always produced; the other formats are additions.
 
-### Stop / disable
-Not session-based. One-shot. Just don't invoke it.
+An argument that is neither a known mode nor an existing directory is an error. Say so and stop. In particular a bare domain name is not a target: without `live`, this skill audits source code and fetches nothing, and quietly auditing the cwd instead would look like a successful run over the wrong site.
 
-## Execution flow
+## Helper scripts (optional)
 
-Paths below (`scripts/`, `playbook/`, `checks/` and the rest) are relative to this skill's directory, `${CLAUDE_SKILL_DIR}`, not to the working directory, which is the user's project. Run a script as `bash "${CLAUDE_SKILL_DIR}/scripts/<name>.sh"` and read reference files from the same place.
+The scripts in `scripts/` speed up discovery and extraction. When this skill is installed on disk, run them with bash from the skill's own directory (in Claude Code: `bash "${CLAUDE_SKILL_DIR}/scripts/discover.sh" <framework> [repo-root]`); each accepts the repo root as its last argument. When the skill was loaded without its files on disk, or there is no shell, do the same steps with your own search and read tools; the workflow says what each one collects.
 
-1. **Detect framework** by reading `package.json`. Look for `next`, `astro`, `nuxt`, `svelte-kit`, `remix`, `gatsby`, `vite`, `vue`, or fall back to plain HTML. The framework determines file globs and where pages live (`pages/`, `app/`, `src/routes/`, `src/pages/`, `content/`, etc.).
-2. **Discover** content sources via `scripts/discover.sh <framework>`.
-3. **Extract** `<head>` content and structured data via `scripts/extract-head.sh` and `scripts/find-jsonld.sh`. For JSX/TSX, look for `<Head>`, `<Helmet>`, `<Metadata>`, or framework-specific patterns (Next.js `metadata` exports, Astro frontmatter, Nuxt `useHead`). Probe AI-discovery files via `scripts/check-ai-files.sh`.
-4. **Run checks.** Each check from `checks/seo.md` and `checks/geo.md` is a piece of *Claude reasoning* over the extracted data — not a regex. That's the point: classical scanners can tell you the meta tag exists; only Claude can tell you whether the description is *good*.
-5. **Score citability** of 3–5 representative content blocks per audited route using `checks/citability.md`. Report median + per-block scores.
-6. **Score robots.txt against the AI crawler tiers** in `checks/ai-crawlers.md` for the GEO-003 finding.
-7. **Score** per category using `checks/scoring.md`. Letter grade + numeric score per category.
-8. **Render** the report from `templates/report-card.md`, filling in findings with file:line citations, severities, and fix suggestions.
-9. **If any format token was given,** write the canonical JSON first, conforming to `schema/audit-result.schema.json`, then derive the others with `scripts/render-formats.py audit.json --csv --sarif`. Never hand-write the CSV or SARIF — deriving them is what keeps the three from disagreeing. The script validates before writing and refuses on failure; a validation error means the *audit* is wrong (a deduction off the ladder, a score that does not reproduce from its own findings), so fix the JSON rather than reaching for `--no-validate`.
-10. **If `fix` mode:** for each high-severity finding, propose a concrete edit using the standard preview-then-apply pattern. For missing JSON-LD findings, start from the matching template in `schema/`, fill placeholders from page source, and never leave a `{{PLACEHOLDER}}` in inserted code. Never apply without user confirmation.
+## Workflow
 
-## Cross-skill awareness
+1. **Detect the framework** from `package.json`: `next`, `astro`, `nuxt`, `@sveltejs/kit`, `@remix-run/*`, `gatsby`, `vue`, `vite`, else plain HTML. The framework decides where pages live (`app/`, `pages/`, `src/routes/`, `src/pages/`, `content/`), and the same folder name means different things in different frameworks, so do not assume.
+2. **Discover** the content sources (`scripts/discover.sh`): pages, layouts, content collections, `robots.txt`, sitemaps. Skip build output: `dist/`, `build/`, `.next/`, `out/`, `.nuxt/`.
+3. **Extract** head content and structured data (`scripts/extract-head.sh`, `scripts/find-jsonld.sh`). In component frameworks look for `<Head>`, `<Helmet>`, Next.js `metadata` and `generateMetadata` exports, Astro frontmatter and Nuxt `useHead`. Check for AI-discovery files (`scripts/check-ai-files.sh`): `llms.txt`, `llms-full.txt`, `ai.txt`, `ai-plugin.json`.
+4. **Run the checks** in `checks/seo.md` and `checks/geo.md` over what you extracted. Each check has an ID, a severity and a pass condition. Record every occurrence with its `file:line`.
+5. **Score citability** for 3 to 5 representative content blocks per audited route with the rubric in `checks/citability.md`. Report the median and the per-block scores.
+6. **Rate `robots.txt` against the AI crawler tiers** in `checks/ai-crawlers.md` (finding GEO-003).
+7. **Score each category** by the rules in `checks/scoring.md`: a 0 to 100 score and a letter grade, where the score must be reproducible from the listed findings.
+8. **Render** the report from `templates/report-card.md`.
+9. **Other formats.** Write the canonical JSON first, conforming to `schema/audit-result.schema.json`, then derive the rest: `python "${CLAUDE_SKILL_DIR}/scripts/render-formats.py" seo-geo-audit.json --csv --sarif`. Never write CSV or SARIF by hand; deriving them keeps the three files in agreement. The script validates the scoring first. If it refuses, the audit is wrong (a deduction that is not on the ladder, a score that does not follow from its findings), so correct the JSON instead of passing `--no-validate`. Without Python, write the JSON only and say the other formats need it.
+10. **`fix` mode.** For each high-severity finding show the proposed edit and apply it only after a yes. For missing JSON-LD, start from the matching template in `schema/`, fill every placeholder from the page source, and never leave a `{{PLACEHOLDER}}` in inserted code. If a value cannot be found in the source, ask for it.
 
-If the `llms-txt` skill is installed, recommend running it when GEO findings include "missing llms.txt".
+## Report format
 
-Do not point at skills that may not exist. This audit covers SEO and GEO; say so plainly and leave it there. Accessibility overlaps at the edges — `alt` text carries SEO-015 and GEO-028 weight — but those are scored here on their own terms, and the report should not imply a companion audit is available.
+Follow `templates/report-card.md`. Every report has, in order: a summary with the overall grade and the three fixes that matter most; a grade and score per category; findings grouped by category and sorted by severity, each with its ID, severity, deduction, `file:line` occurrences and the fix; the citability scores; and what was not audited and why. `examples/good-site-report.md` and `examples/bad-site-report.md` show the expected depth.
 
-## Safety guardrails
+## Live answer-engine check (`live <domain>`, optional)
 
-- **Read-only by default.** Only `fix` mode proposes edits, and every edit needs confirmation.
-- **Don't fetch the live site.** Audit the source repo. Live-site auditing is Lighthouse / PageSpeed territory — different tools, different concerns.
-- **Don't assume framework conventions.** Check `package.json` first. A `pages/` folder means different things in Next vs Nuxt vs Gatsby vs vanilla.
-- **Never modify policy files** (`robots.txt`, `noai` meta tags, `llms.txt`) without explicit user request — those are stakeholder decisions, not technical ones.
-- **Skip generated/build artifacts.** Don't audit `dist/`, `build/`, `.next/`, `out/`, `.nuxt/`. Audit *source*.
-- **Cap deep audits.** Even in `deep` mode, refuse to scan more than ~500 files without a `--no-limit` confirmation.
+The source audit predicts how answer engines will treat the site. This mode checks what they do today. Run it only when the user asks for it and the host provides tools that return answer-engine data: ChatGPT or Perplexity answers, or Google AI Overviews. On Agensi these are hosted tools that the user approves and pays for per call.
 
-## Files in this skill
+1. Agree on 3 to 5 questions a customer would put to an answer engine. Propose them from the site's page titles and headings and let the user edit the list.
+2. Say which tools you will call, how many calls that is, and that each may be charged. Proceed after a yes.
+3. For each question and engine, record whether the domain is cited, which other domains are, and what the cited pages have in common (a direct answer near the top, a table, a dated statistic, schema markup).
+4. Add a **Live visibility** section to the report after the scored categories, tying each gap to the audit finding that would close it.
 
-- `SKILL.md` — this file
-- `checks/seo.md` — classical SEO checklist with severities
-- `checks/geo.md` — GEO checklist (the novel checks)
-- `checks/citability.md` — five-dimension scoring rubric for individual content blocks (referenced from GEO-CIT-* checks)
-- `checks/ai-crawlers.md` — tier-based reference of 14 AI crawlers (GPTBot, ClaudeBot, PerplexityBot, etc.) with allow/block rationale (referenced from GEO-003)
-- `checks/scoring.md` — how findings map to a 0–100 grade per category
-- `templates/report-card.md` — markdown template for the final report
-- `schema/` — JSON-LD templates (`organization`, `article`, `local-business`, `product`, `software-application`, `website-searchaction`, `faqpage`, `howto`) used by `fix` mode to insert structured data
-- `scripts/discover.sh` — find frontend source files by framework
-- `scripts/extract-head.sh` — pull `<head>` content from HTML/JSX/MDX
-- `scripts/find-jsonld.sh` — extract `<script type="application/ld+json">` blocks
-- `scripts/render-formats.py` — derive CSV and SARIF from the canonical audit JSON, validating the scoring rules first (Python 3.8+, stdlib only)
-- `schema/audit-result.schema.json` — the canonical machine-readable result shape
-- `scripts/check-ai-files.sh` — probe for `llms.txt`, `llms-full.txt`, `ai-plugin.json`, `ai.txt`, `indexnow-key.txt`
-- `examples/good-site-report.md` — example report on a well-optimized site
-- `examples/bad-site-report.md` — example report on a typical greenfield site
+Live results are evidence and are not scored: leave the category scores and the JSON result as the source audit produced them. If the host has no such tool, say so and skip the section. Do not scrape the engines directly and do not estimate what they would answer.
+
+## Guardrails
+
+- **Read-only unless `fix` is given**, and then one confirmed edit at a time.
+- **Audit source, not the live site.** Rendering, performance and Core Web Vitals belong to Lighthouse and PageSpeed. Only the `live` mode reaches the network, and only through host-provided tools.
+- **Leave policy files alone.** `robots.txt`, `noai` directives and `llms.txt` record decisions that belong to the site's owners. Report on them; change them only on an explicit request.
+- **Cap deep audits** at about 500 files. Beyond that, report the count and ask before continuing.
+- **Recommend only what exists.** If the `llms-txt` skill is available and `llms.txt` is missing, suggest it. Do not point to companion audits (accessibility, performance) that this skill does not provide.
+
+## Reference files
+
+- `checks/seo.md`: the classical SEO checks with IDs and severities
+- `checks/geo.md`: the GEO checks
+- `checks/citability.md`: the five-dimension rubric for content blocks
+- `checks/ai-crawlers.md`: AI crawlers by tier, with allow and block rationale
+- `checks/scoring.md`: how findings become scores and grades
+- `templates/report-card.md`: the report template
+- `schema/*.json`: JSON-LD templates for `fix` mode; `schema/audit-result.schema.json` is the JSON result shape and `schema/README.md` explains both
+- `examples/`: a report on a well-optimised site and one on a typical new site
