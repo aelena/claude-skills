@@ -4,7 +4,7 @@
 [![Claude Code skills](https://img.shields.io/badge/claude%20code-skills-cc785c?style=flat-square&logo=anthropic&logoColor=white)](https://code.claude.com/docs/en/skills) [![License](https://img.shields.io/github/license/aelena/claude-skills?style=flat-square)](https://github.com/aelena/claude-skills/blob/main/LICENSE) [![Top language](https://img.shields.io/github/languages/top/aelena/claude-skills?style=flat-square)](https://github.com/aelena/claude-skills) [![Platform](https://img.shields.io/badge/platform-macos%20%7C%20linux%20%7C%20windows-lightgrey?style=flat-square)](#install)
 <!-- badges-end -->
 
-Eight [Claude Code](https://claude.com/claude-code) skills. Each one exists because I hit the problem it solves and got tired of re-explaining it.
+Nine [Claude Code](https://claude.com/claude-code) skills. Each one exists because I hit the problem it solves and got tired of re-explaining it.
 
 They share a shape: a `SKILL.md` that tells Claude when to engage and how to think about the task, a playbook of domain knowledge it can load on demand, worked examples, and shell scripts for the parts that should be deterministic rather than inferred. No skill here asks Claude to guess at something a script can establish.
 
@@ -61,6 +61,13 @@ Generates or updates an `llms.txt` at the repository root following the [llmstxt
 
 **Try:** `/llms-txt`, `/llms-txt validate`
 
+### [`portfolio-quality`](portfolio-quality/)
+Holds a project to an evidence-based quality bar, scaled to whether it is an experiment, a portfolio piece or a production candidate. It writes the spec before the code, checks twelve baseline gates (and ten more when a model or an agent drives the behavior), and records each one as PASS, FAIL, NOT TESTED or NOT APPLICABLE in a `QUALITY.md`, next to the file, command or dated result that backs it.
+
+The rule underneath is that a claim without evidence does not get written down: no invented benchmarks, clients or deployments, and a passing review is never called production certification. The verdict can be CONDITIONAL, and often should be.
+
+**Try:** `/portfolio-quality`, `/portfolio-quality spec`, `/portfolio-quality case-study`, "is this repo portfolio-ready?"
+
 ### [`memoria`](memoria/)
 Gives every project a working memory between sessions: a local, never-committed `_memoria.md` with how to resume, what is half-done, what was decided and why, open questions, and what comes next. A `SessionStart` hook loads it into context and stamps the current session id, so `claude --resume <id>` is always the right one; a `SessionEnd` hook logs any session that changed things without updating it.
 
@@ -88,6 +95,7 @@ The structure that has worked for me:
 skill-name/
   SKILL.md          # when to engage, how to think, what "done" means
   playbook/         # domain knowledge, loaded on demand
+  templates/        # skeletons for the files the skill writes
   examples/         # worked examples — the highest-leverage file
   scripts/          # anything that should be deterministic
   README.md         # for humans browsing GitHub
@@ -104,6 +112,17 @@ Two things I would pass on. Put the trigger phrases in the `description` frontma
 Built by [Antonio Elena](https://aelena.com). Advisory work at [sig-intent.com](https://sig-intent.com).
 
 ## Changelog
+
+### 2026-12-05: `portfolio-quality`, the ninth skill
+
+A quality bar for projects meant to be shown to someone: a spec first, gates checked against the actual repository, and a verdict that says what was not tested.
+
+- **Three modes.** `spec` writes or updates `SPECS.md`, `review` checks the gates and writes `QUALITY.md`, and `case-study` writes the README from results that have evidence. With no argument it reviews a project that has code and specifies one that does not.
+- **Rigor follows the class.** An experiment only has to document its question, setup, results, limitations and reproduction. A portfolio piece gets every applicable gate. A production candidate gets a list of what real deployment still needs, and is never called production-ready.
+- **Four statuses, each defined.** PASS needs evidence inspected in the review or a dated result that still matches the code. NOT TESTED and NOT APPLICABLE both need a reason, so "could not check" and "does not apply" stay apart.
+- **The AI and agent gates load on demand** from `playbook/ai-gates.md`, only when a model materially affects behavior.
+- **`scripts/inventory.sh`** lists which evidence files exist per gate, names the manifests that pull in a model SDK, and warns about secret-like files that git would track. It reports presence, not passes.
+- **Templates and a worked example** for `SPECS.md` and `QUALITY.md`; the example is a fictional project that ends in CONDITIONAL.
 
 ### 2026-11-13: the skills work without a local install
 
