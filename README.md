@@ -6,6 +6,8 @@
 
 Nine [Claude Code](https://claude.com/claude-code) skills. Each one exists because I hit the problem it solves and got tired of re-explaining it.
 
+**Website: [aelena.com/claude-skills](https://aelena.com/claude-skills/)** ([en español](https://aelena.com/claude-skills/es/)). It has a page per skill with examples, and a picker that writes the install command for the skills you choose.
+
 They share a shape: a `SKILL.md` that tells Claude when to engage and how to think about the task, a playbook of domain knowledge it can load on demand, worked examples, and shell scripts for the parts that should be deterministic rather than inferred. No skill here asks Claude to guess at something a script can establish.
 
 ## Install
@@ -24,6 +26,8 @@ cd claude-skills
 .\install.ps1           # Windows — copies each skill
 ```
 
+To install only some of them, pass their names: `./install.sh memoria llms-txt` or `.\install.ps1 -Skills memoria,llms-txt`. The [install picker](https://aelena.com/claude-skills/#install) on the website builds that command for you.
+
 Or just copy the directory of the one you want into `~/.claude/skills/`. There are no dependencies between them.
 
 Restart Claude Code, and each skill becomes available by name or by its trigger phrases.
@@ -37,12 +41,16 @@ The GEO half is the interesting half: it scores citability, answer-shaped struct
 
 **Try:** `/seo-geo-audit`
 
+[More about `seo-geo-audit`](https://aelena.com/claude-skills/skills/seo-geo-audit/)
+
 ### [`vibeasfunc`](vibeasfunc/)
 Translates legacy VBA — Excel macros, Word automation, Access modules — into idiomatic functional C# on .NET 10, or on .NET 8 where a deployment is pinned. Imperative loops become LINQ, error codes become `Result` types, mutable state becomes immutable records, and side effects get pushed to the boundary.
 
 Written for the specific misery of inheriting a spreadsheet that runs a department.
 
 **Try:** `/vibeasfunc`, `/vibeasfunc analyze Module1.bas`
+
+[More about `vibeasfunc`](https://aelena.com/claude-skills/skills/vibeasfunc/)
 
 ### [`bpmnemonic`](bpmnemonic/)
 Turns BPMN 2.0 diagrams into documents people will read: a technical spec for engineers, a PRD for stakeholders, or both. Extracts actors from pools and lanes, narrates the happy path, captures alternative flows from gateways, and surfaces error and timer events as exception flows.
@@ -51,15 +59,21 @@ The playbook includes the pitfalls — a parallel gateway narrated as a sequence
 
 **Try:** `/bpmnemonic`, `/bpmnemonic spec process.bpmn`
 
+[More about `bpmnemonic`](https://aelena.com/claude-skills/skills/bpmnemonic/)
+
 ### [`repo-badges`](repo-badges/)
 Detects what a repository actually is — CI, package manager, language, framework, licence, coverage, quality tooling — and adds the shields.io badges that correspond to reality. Seven detector modules, a catalogue of endpoints, and layout templates so the badge block does not turn into a wall.
 
 **Try:** `/repo-badges`
 
+[More about `repo-badges`](https://aelena.com/claude-skills/skills/repo-badges/)
+
 ### [`llms-txt`](llms-txt/)
 Generates or updates an `llms.txt` at the repository root following the [llmstxt.org](https://llmstxt.org) spec, so a language model can navigate the project instead of grepping it. Also validates an existing one.
 
 **Try:** `/llms-txt`, `/llms-txt validate`
+
+[More about `llms-txt`](https://aelena.com/claude-skills/skills/llms-txt/)
 
 ### [`portfolio-quality`](portfolio-quality/)
 Holds a project to an evidence-based quality bar, scaled to whether it is an experiment, a portfolio piece or a production candidate. It writes the spec before the code, checks twelve baseline gates (and ten more when a model or an agent drives the behavior), and records each one as PASS, FAIL, NOT TESTED or NOT APPLICABLE in a `QUALITY.md`, next to the file, command or dated result that backs it.
@@ -68,12 +82,16 @@ The rule underneath is that a claim without evidence does not get written down: 
 
 **Try:** `/portfolio-quality`, `/portfolio-quality spec`, `/portfolio-quality case-study`, "is this repo portfolio-ready?"
 
+[More about `portfolio-quality`](https://aelena.com/claude-skills/skills/portfolio-quality/)
+
 ### [`memoria`](memoria/)
 Gives every project a working memory between sessions: a local, never-committed `_memoria.md` with how to resume, what is half-done, what was decided and why, open questions, and what comes next. A `SessionStart` hook loads it into context and stamps the current session id, so `claude --resume <id>` is always the right one; a `SessionEnd` hook logs any session that changed things without updating it.
 
 It exists because I kept typing the same instruction into every project. CLAUDE.md holds facts that stay true for months and `--resume` holds a transcript behind an id nobody remembers; neither says where we left off.
 
 **Try:** `/memoria init`, `/memoria save`, "where did we leave off"
+
+[More about `memoria`](https://aelena.com/claude-skills/skills/memoria/)
 
 ### [`break-time`](break-time/)
 Tracks wall-clock time across a session and nudges you to stand up at configurable intervals. Implemented as a `UserPromptSubmit` hook, which means the reminder arrives inside the next response rather than in a notification you will ignore.
@@ -82,10 +100,14 @@ Bundled with [`HOOKS-101.md`](break-time/HOOKS-101.md), which is the document I 
 
 **Try:** `/break-time`, `/break-time snooze 60`, "when's my next break?"
 
+[More about `break-time`](https://aelena.com/claude-skills/skills/break-time/)
+
 ### [`poet-commit`](poet-commit/)
 Commit messages as Japanese short-form poetry — haiku, senryū, tanka, renga — with the form auto-selected by diff size. Entirely unserious, and the only skill here I would not defend on utility grounds.
 
 **Try:** `/poet-commit`
+
+[More about `poet-commit`](https://aelena.com/claude-skills/skills/poet-commit/)
 
 ## Writing your own
 
@@ -112,6 +134,14 @@ Two things I would pass on. Put the trigger phrases in the `description` frontma
 Built by [Antonio Elena](https://aelena.com). Advisory work at [sig-intent.com](https://sig-intent.com).
 
 ## Changelog
+
+### 2026-12-06: a website
+
+The skills have a site at [aelena.com/claude-skills](https://aelena.com/claude-skills/), in English and Spanish, with light and dark themes.
+
+- **A page per skill**: why it exists, a sample of what it produces, its modes and what it will not do.
+- **An install picker** that writes the `install.sh` or `install.ps1 -Skills` command for the skills you tick, and points to the hook block for `memoria` and `break-time`.
+- **Built with Astro from `site/`** and deployed to GitHub Pages by `.github/workflows/site.yml`. The skills are listed in `site/src/data/skills.ts`; `site/README.md` says how to add one.
 
 ### 2026-12-05: `portfolio-quality`, the ninth skill
 
