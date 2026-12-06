@@ -7,3 +7,8 @@ Thumbs.db
 
 # Marketplace zips built by package.ps1
 /dist/
+
+# The website (site/): dependencies and build output
+/site/node_modules/
+/site/dist/
+/site/.astro/

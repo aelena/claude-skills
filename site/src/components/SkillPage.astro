@@ -1,0 +1,78 @@
+---
+import Base from '../layouts/Base.astro';
+import { skills, bySlug } from '../data/skills';
+import { getPage, hasPage } from '../data/pages';
+import { ui, href, inline, REPO, type Lang } from '../i18n/ui';
+
+interface Props { lang: Lang; slug: string }
+const { lang, slug } = Astro.props;
+const t = ui[lang];
+const skill = bySlug(slug)!;
+const page = getPage(lang, slug)!;
+const { Content } = page;
+const text = skill.text[lang];
+const path = `/skills/${slug}/`;
+const description = text.body.replace(/`/g, '');
+const others = skills.filter((s) => s.slug !== slug);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareSourceCode',
+  name: slug,
+  description,
+  inLanguage: lang,
+  url: new URL(href(lang, path), Astro.site).href,
+  codeRepository: `${REPO}/tree/main/${slug}`,
+  license: 'https://opensource.org/licenses/MIT',
+  author: { '@type': 'Person', '@id': 'https://aelena.com/#person', name: 'Antonio Elena', url: 'https://aelena.com' },
+};
+---
+
+<Base lang={lang} title={`${slug}: ${text.tagline} · claude-skills`} description={description} path={path} jsonLd={jsonLd}>
+  <div class="container">
+    <header class="page-hero">
+      <span class="crumb">
+        <span class="prompt">&gt;&nbsp;</span><a href={href(lang, '/')}>~/claude-skills</a>/<span class="here">{slug}</span>
+      </span>
+      <h1>{text.tagline}</h1>
+      <p class="lead" set:html={inline(text.body)} />
+    </header>
+
+    <div class="page-grid">
+      <article class="prose">
+        <Content />
+      </article>
+
+      <aside class="page-aside">
+        <div>
+          <h2>{t.page.install}</h2>
+          <div class="pane">
+            <pre><code>{`# macOS / Linux\n./install.sh ${slug}\n\n# Windows\n.\\install.ps1 -Skills ${slug}`}</code></pre>
+          </div>
+        </div>
+        <div>
+          <h2>{t.page.try}</h2>
+          <ul class="try">
+            {skill.try.map((c) => <li><code>{c}</code></li>)}
+          </ul>
+        </div>
+        <div><a class="link" href={`${REPO}/tree/main/${slug}`}>{t.page.source}</a></div>
+        <div>
+          <h2>{t.page.other}</h2>
+          <ul class="others">
+            {
+              others.map((s) => (
+                <li>
+                  <a href={hasPage(s.slug) ? href(lang, `/skills/${s.slug}/`) : `${href(lang, '/')}#${s.slug}`}>
+                    <span class="slash">/</span>
+                    {s.slug}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </div>
+</Base>

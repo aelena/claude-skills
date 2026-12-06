@@ -1,0 +1,175 @@
+---
+import Base from '../layouts/Base.astro';
+import Picker from './Picker.astro';
+import { skills } from '../data/skills';
+import { hasPage } from '../data/pages';
+import { ui, href, inline, countWord, REPO, type Lang } from '../i18n/ui';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = ui[lang];
+const n = countWord(lang, skills.length);
+const pad = (i: number) => String(i + 1).padStart(2, '0');
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      name: 'claude-skills',
+      url: new URL(href(lang, '/'), Astro.site).href,
+      inLanguage: lang,
+      description: t.metaDescription,
+      author: { '@type': 'Person', '@id': 'https://aelena.com/#person', name: 'Antonio Elena', url: 'https://aelena.com' },
+    },
+    {
+      '@type': 'ItemList',
+      name: t.hero.h1(n),
+      numberOfItems: skills.length,
+      itemListElement: skills.map((s, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        item: {
+          '@type': 'SoftwareSourceCode',
+          name: s.slug,
+          description: s.text[lang].body.replace(/`/g, ''),
+          codeRepository: `${REPO}/tree/main/${s.slug}`,
+          license: 'https://opensource.org/licenses/MIT',
+          url: hasPage(s.slug)
+            ? new URL(href(lang, `/skills/${s.slug}/`), Astro.site).href
+            : `${REPO}/tree/main/${s.slug}`,
+        },
+      })),
+    },
+  ],
+};
+---
+
+<Base lang={lang} title={t.metaTitle(n)} description={t.metaDescription} path="/" jsonLd={jsonLd}>
+  <section class="hero">
+    <div class="container hero__grid">
+      <div>
+        <span class="eyebrow">{t.hero.eyebrow}</span>
+        <h1>{t.hero.h1(n)}</h1>
+        <p class="lead">{t.hero.lead}</p>
+        <p class="hero__body" set:html={inline(t.hero.body)} />
+        <div class="hero__cta">
+          <a class="btn" href="#install"><span class="prompt">&gt;</span> {t.hero.ctaInstall}</a>
+          <a class="link" href="#skills">{t.hero.ctaBrowse}</a>
+        </div>
+      </div>
+      <div class="pane" aria-hidden="true">
+        <div class="pane__bar"><span><span class="dot"></span>~/claude-skills</span><span>bash</span></div>
+        <pre><span class="prompt">$</span> ./install.sh memoria llms-txt
+<span class="out">link   memoria
+link   llms-txt
+
+Installed into ~/.claude/skills.
+Restart Claude Code to pick them up.</span>
+
+<span class="prompt">$</span> claude
+<span class="prompt">&gt;</span> where did we leave off?
+<span class="out">Last session: the queue migration is half-done
+on feat/queue, tests red on purpose.
+Next: backfill, then flip the flag.</span>
+
+<span class="prompt">&gt;</span> <span class="cursor"></span></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="skills">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">{t.skills.eyebrow}</span>
+        <h2>{t.skills.h2}</h2>
+      </div>
+      <div>
+        {
+          skills.map((s, i) => (
+            <article class="skill" id={s.slug}>
+              <div>
+                <span class="skill__index">
+                  {pad(i)} / {pad(skills.length - 1)}
+                </span>
+                <h3 class="skill__name">
+                  <span class="slash">/</span>
+                  {s.slug}
+                  {s.hook && (
+                    <span class="badge">{s.hook === 'required' ? t.skills.hookRequired : t.skills.hookOptional}</span>
+                  )}
+                </h3>
+                <p class="skill__tagline">{s.text[lang].tagline}</p>
+                <p class="skill__body" set:html={inline(s.text[lang].body)} />
+                <ul class="try">
+                  <li class="try__label">{t.skills.try}</li>
+                  {s.try.map((c) => (
+                    <li>
+                      <code>{c}</code>
+                    </li>
+                  ))}
+                </ul>
+                {hasPage(s.slug) ? (
+                  <a class="link" href={href(lang, `/skills/${s.slug}/`)}>
+                    {t.skills.more}
+                  </a>
+                ) : (
+                  <a class="link" href={`${REPO}/tree/main/${s.slug}`}>
+                    {t.skills.source}
+                  </a>
+                )}
+              </div>
+              <div class="pane">
+                <div class="pane__bar">
+                  <span>
+                    <span class="dot" />
+                    {s.example.label}
+                  </span>
+                </div>
+                <pre><code>{s.example.code}</code></pre>
+              </div>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="install" class="install">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">{t.install.eyebrow}</span>
+        <h2>{t.install.h2}</h2>
+        <p class="lead" set:html={inline(t.install.lead)} />
+      </div>
+      <Picker lang={lang} />
+    </div>
+  </section>
+
+  <section id="write">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">{t.write.eyebrow}</span>
+        <h2>{t.write.h2}</h2>
+      </div>
+      <div class="write__grid">
+        <ol class="tips">
+          {t.write.tips.map((tip) => <li set:html={inline(tip)} />)}
+        </ol>
+        <div class="pane">
+          <div class="pane__bar"><span><span class="dot"></span>skill-name/</span></div>
+          <ul class="tree">
+            {
+              t.write.tree.map(([file, note]) => (
+                <li>
+                  <span class="file">{file}</span>
+                  <span class="note">{note}</span>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>

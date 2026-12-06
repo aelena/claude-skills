@@ -1,0 +1,12 @@
+---
+import SkillPage from '../../../components/SkillPage.astro';
+import { skills } from '../../../data/skills';
+import { hasPage } from '../../../data/pages';
+
+export function getStaticPaths() {
+  return skills.filter((s) => hasPage(s.slug)).map((s) => ({ params: { slug: s.slug } }));
+}
+const { slug } = Astro.params;
+---
+
+<SkillPage lang="es" slug={slug} />

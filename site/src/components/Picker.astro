@@ -1,0 +1,130 @@
+---
+import { skills } from '../data/skills';
+import { ui, inline, REPO, type Lang } from '../i18n/ui';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = ui[lang].install;
+const hooked = skills.filter((s) => s.hook);
+const defaultCommand = `git clone ${REPO}.git\ncd claude-skills\n./install.sh`;
+---
+
+<div class="picker" data-picker data-repo={REPO} data-empty={t.empty} data-copy={t.copy} data-copied={t.copied}>
+  <fieldset>
+    <legend>
+      <span>{t.pick}</span>
+      <span class="picker__bulk">
+        <button type="button" data-bulk="all">{t.all}</button>
+        <button type="button" data-bulk="none">{t.none}</button>
+      </span>
+    </legend>
+    {
+      skills.map((s) => (
+        <label class="check">
+          <input type="checkbox" name="skill" value={s.slug} checked />
+          <span class="check__box" aria-hidden="true" />
+          <span class="check__name">{s.slug}</span>
+          {s.hook && (
+            <span class="check__hook">
+              {s.hook === 'required' ? ui[lang].skills.hookRequired : ui[lang].skills.hookOptional}
+            </span>
+          )}
+        </label>
+      ))
+    }
+  </fieldset>
+
+  <div>
+    <div class="pane">
+      <div class="pane__bar">
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" aria-selected="true" data-os="unix">{t.unix}</button>
+          <button type="button" role="tab" aria-selected="false" data-os="windows">{t.windows}</button>
+        </div>
+        <button type="button" class="copy" data-copy-btn>{t.copy}</button>
+      </div>
+      <pre><code data-command aria-live="polite">{defaultCommand}</code></pre>
+    </div>
+
+    <div class="picker__notes">
+      <p data-note="unix" set:html={inline(t.unixNote)} />
+      <p data-note="windows" hidden set:html={inline(t.windowsNote)} />
+      <p set:html={inline(t.restart)} />
+
+      <div class="picker__hooks" data-hooks>
+        <h3>{t.hooksTitle}</h3>
+        {
+          hooked.map((s) => (
+            <p data-hook-for={s.slug}>
+              <span set:html={inline(s.hook === 'required' ? t.hookRequired(s.slug) : t.hookOptional(s.slug))} />{' '}
+              <a href={`${REPO}/blob/main/${s.hookFile}`}>{s.hookFile}</a>
+            </p>
+          ))
+        }
+      </div>
+
+      <p set:html={inline(t.manual)} />
+    </div>
+  </div>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-picker]');
+  if (root) {
+    const boxes = [...root.querySelectorAll<HTMLInputElement>('input[name="skill"]')];
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-os]')];
+    const out = root.querySelector<HTMLElement>('[data-command]')!;
+    const copyBtn = root.querySelector<HTMLButtonElement>('[data-copy-btn]')!;
+    const hooks = root.querySelector<HTMLElement>('[data-hooks]')!;
+    const repo = root.dataset.repo!;
+    let os = /win/i.test(navigator.platform || navigator.userAgent) ? 'windows' : 'unix';
+
+    function command(): string {
+      const picked = boxes.filter((b) => b.checked).map((b) => b.value);
+      if (picked.length === 0) return root!.dataset.empty!;
+      const all = picked.length === boxes.length;
+      const run =
+        os === 'windows'
+          ? `.\\install.ps1${all ? '' : ` -Skills ${picked.join(',')}`}`
+          : `./install.sh${all ? '' : ` ${picked.join(' ')}`}`;
+      return `git clone ${repo}.git\ncd claude-skills\n${run}`;
+    }
+
+    function render() {
+      out.textContent = command();
+      tabs.forEach((tab) => tab.setAttribute('aria-selected', String(tab.dataset.os === os)));
+      root!.querySelectorAll<HTMLElement>('[data-note]').forEach((n) => (n.hidden = n.dataset.note !== os));
+      let anyHook = false;
+      hooks.querySelectorAll<HTMLElement>('[data-hook-for]').forEach((p) => {
+        const on = boxes.some((b) => b.checked && b.value === p.dataset.hookFor);
+        p.hidden = !on;
+        anyHook = anyHook || on;
+      });
+      hooks.hidden = !anyHook;
+    }
+
+    boxes.forEach((b) => b.addEventListener('change', render));
+    tabs.forEach((tab) =>
+      tab.addEventListener('click', () => {
+        os = tab.dataset.os!;
+        render();
+      }),
+    );
+    root.querySelectorAll<HTMLButtonElement>('[data-bulk]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        boxes.forEach((b) => (b.checked = btn.dataset.bulk === 'all'));
+        render();
+      }),
+    );
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(out.textContent || '');
+        copyBtn.textContent = root!.dataset.copied!;
+        setTimeout(() => (copyBtn.textContent = root!.dataset.copy!), 1600);
+      } catch {
+        /* clipboard unavailable: the command is still selectable */
+      }
+    });
+    render();
+  }
+</script>
