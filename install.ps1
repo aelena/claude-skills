@@ -4,7 +4,7 @@
 # Developer Mode or an elevated shell, and this should just work. Re-run after
 # a `git pull` to refresh.
 #
-# Pass skill names to install a subset:  .\install.ps1 llms-txt repo-badges
+# Pass skill names to install a subset:  .\install.ps1 -Skills llms-txt,repo-badges
 
 param([string[]]$Skills)
 
