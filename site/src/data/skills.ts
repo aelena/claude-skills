@@ -42,11 +42,11 @@ Framework: Next.js (App Router) · 12 files scanned
     text: {
       en: {
         tagline: 'Can search engines and language models both read your site?',
-        body: 'Audits a frontend\'s source for classical SEO and for GEO: how easily a language model can extract, cite and reason about the page. Reads HTML, JSX, TSX, MDX, Astro, Vue and Svelte and returns a graded report card with `file:line` citations and concrete fixes. 30 SEO checks, 37 GEO checks, and optional JSON, CSV and SARIF output.',
+        body: 'Audits a frontend\'s source for classical SEO and for GEO: how easily a language model can extract, cite and reason about the page, which covers AEO too. Reads HTML, JSX, TSX, MDX, Astro, Vue and Svelte and returns a graded report card with `file:line` citations and concrete fixes. 30 SEO checks, 37 GEO checks, and optional JSON, CSV and SARIF output.',
       },
       es: {
         tagline: '¿Pueden leer tu web tanto los buscadores como los modelos de lenguaje?',
-        body: 'Audita el código de un frontend en SEO clásico y en GEO: lo fácil que le resulta a un modelo de lenguaje extraer, citar y razonar sobre la página. Lee HTML, JSX, TSX, MDX, Astro, Vue y Svelte y devuelve un boletín de notas con citas `fichero:línea` y correcciones concretas. 30 comprobaciones de SEO, 37 de GEO y salida opcional en JSON, CSV y SARIF.',
+        body: 'Audita el código de un frontend en SEO clásico y en GEO: lo fácil que le resulta a un modelo de lenguaje extraer, citar y razonar sobre la página, lo que incluye el AEO. Lee HTML, JSX, TSX, MDX, Astro, Vue y Svelte y devuelve un boletín de notas con citas `fichero:línea` y correcciones concretas. 30 comprobaciones de SEO, 37 de GEO y salida opcional en JSON, CSV y SARIF.',
       },
     },
   },

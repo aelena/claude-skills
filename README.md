@@ -37,7 +37,7 @@ Restart Claude Code, and each skill becomes available by name or by its trigger 
 ### [`seo-geo-audit`](seo-geo-audit/)
 Audits a frontend for classical SEO *and* for GEO — how easily a language model can extract, cite and reason about the page. Reads HTML, JSX, TSX, MDX, Astro, Vue and Svelte, and returns a report card with `file:line` citations and concrete fixes. Ships JSON-LD templates for the schema types that actually move the needle.
 
-The GEO half is the interesting half: it scores citability, answer-shaped structure, and whether AI crawlers are even allowed in.
+The GEO half is the interesting half: it scores citability, answer-shaped structure, and whether AI crawlers are even allowed in. AEO, answer engine optimization, is covered there too: the checks for direct-answer shapes are marked in the report rather than scored twice.
 
 **Try:** `/seo-geo-audit`
 
@@ -134,6 +134,14 @@ Two things I would pass on. Put the trigger phrases in the `description` frontma
 Built by [Antonio Elena](https://aelena.com). Advisory work at [sig-intent.com](https://sig-intent.com).
 
 ## Changelog
+
+### 2026-12-08: `seo-geo-audit` recognises AEO
+
+AEO, answer engine optimization, is the newer name for shaping pages so an engine can lift a direct answer. It overlaps GEO almost entirely, so it is not a third scored category.
+
+- **Asking for an "AEO audit" triggers the skill**, and the audit leads with the answer-extraction findings.
+- **Those checks are marked `· AEO` in the report**: FAQ and HowTo schema, self-contained and question-shaped headings with a direct answer, definition openings, lists and tables. `checks/geo.md` lists them and says why. Scores do not change.
+- **The skill READMEs are current.** They install from this repository and link to the website instead of the old standalone repos.
 
 ### 2026-12-06: a website
 

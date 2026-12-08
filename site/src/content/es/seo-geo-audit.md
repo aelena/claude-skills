@@ -4,6 +4,12 @@ Los analizadores de SEO clásico existen desde hace años. Un analizador puede d
 
 Esa segunda pregunta importa ya tanto como la primera. ChatGPT, Perplexity y los AI Overviews de Google muestran contenido web porque lo leen, así que una web tiene que ser legible para un modelo de lenguaje además de para un rastreador. Eso es GEO, Generative Engine Optimization, y es la mitad interesante de esta skill: la mayoría de sus comprobaciones son de criterio, no de buscar patrones.
 
+## ¿Y el AEO?
+
+AEO, answer engine optimization, es el nombre más reciente para preparar las páginas de forma que un buscador pueda extraer una respuesta directa: fragmentos destacados, «Otras preguntas de los usuarios», asistentes de voz. La división habitual es que el AEO trata de ser extraído como respuesta y el GEO de ser citado cuando un modelo redacta una a partir de varias fuentes, pero no hay acuerdo sobre la frontera y las tácticas son las mismas.
+
+Por eso el AEO queda cubierto por las comprobaciones de GEO y no puntúa dos veces. Las que sirven a las respuestas directas aparecen marcadas con `· AEO` en el informe: esquemas FAQ y HowTo, encabezados autónomos y en forma de pregunta seguidos de una respuesta directa, aperturas con definición, y listas y tablas de verdad. Pedir una «auditoría AEO» ejecuta la misma auditoría y empieza por esos hallazgos.
+
 ## Qué comprueba
 
 - **30 comprobaciones de SEO clásico**: títulos, descripciones, canonicals, viewport, landmarks semánticos, texto alternativo, robots, sitemaps, etiquetas Open Graph y Twitter, y los antipatrones habituales.

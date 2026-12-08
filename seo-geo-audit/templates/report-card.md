@@ -38,7 +38,8 @@
 ## All findings
 
 Each line shows the check ID, severity, the deduction actually applied, and the
-occurrence count. Deductions follow the per-check-ID ladder in `checks/scoring.md`
+occurrence count. `· AEO` marks the answer-extraction checks listed in
+`checks/geo.md`; it changes no score. Deductions follow the per-check-ID ladder in `checks/scoring.md`
 — an ID is charged once regardless of how many files fail it.
 
 ### SEO ({{seo_findings_count}})
@@ -51,7 +52,7 @@ occurrence count. Deductions follow the per-check-ID ladder in `checks/scoring.m
 ### GEO ({{geo_findings_count}})
 
 {{#each geo_findings}}
-- **{{check_id}}** · *{{severity}}* · {{deduction}} — {{title}} ({{count}} occurrences)
+- **{{check_id}}** · *{{severity}}* · {{deduction}} — {{title}}{{#if aeo}} · AEO{{/if}} ({{count}} occurrences)
   - `{{file}}:{{line}}` — {{detail}}
 {{/each}}
 

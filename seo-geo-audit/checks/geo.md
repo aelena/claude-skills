@@ -4,6 +4,24 @@
 
 The core insight: **LLMs prefer content that is structured, scannable, cited, and explicitly typed.** They reward clarity in ways human readers don't notice.
 
+## AEO, answer engine optimization
+
+AEO is not a third category. The term usually means making a page easy for an engine to lift a direct answer from (featured snippets, People Also Ask, voice assistants), while GEO means getting content used and cited when a model writes a response from several sources. Practitioners disagree about the boundary, and the tactics are the same checks listed here. Scoring them twice would double-count.
+
+These checks are the answer-extraction ones. The report marks their findings `· AEO`, and an audit requested as an AEO audit leads with them:
+
+| Check | Why it matters for direct answers |
+|---|---|
+| GEO-008 | `FAQPage` schema hands the engine question and answer pairs |
+| GEO-009 | `HowTo` schema hands it ordered steps |
+| GEO-016 | A self-contained heading is the question an answer is lifted under |
+| GEO-017 | List snippets are taken from real lists |
+| GEO-018 | Table snippets need header cells |
+| GEO-CIT-3 | A definition-pattern opening is the classic definition snippet |
+| GEO-CIT-4 | A question-shaped heading followed by a one or two sentence answer is the answer-box shape |
+
+Dimension 1 of `checks/citability.md`, Answer Block Quality, measures the same thing at the level of a content block.
+
 Severities: **high** = LLMs will skip or misrepresent your content · **medium** = LLMs will work harder to extract value · **low** = nice-to-have · **info** = signal only.
 
 ## Discoverability for LLMs

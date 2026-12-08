@@ -1,17 +1,19 @@
 ---
 name: seo-geo-audit
-description: Audits a frontend codebase for classical SEO (titles, meta tags, semantic HTML, structured data, sitemaps) and for GEO, Generative Engine Optimization, meaning how easily language models can extract, cite and reason about the content. Reads HTML, JSX, TSX, MDX, Astro, Vue and Svelte source and produces a graded report card with file:line citations and concrete fixes, optionally as JSON, CSV or SARIF. Use when the user asks for an SEO audit, a GEO or AI-visibility audit, an LLM-friendliness check, or a structured data review of a site's source code.
+description: Audits a frontend codebase for classical SEO (titles, meta tags, semantic HTML, structured data, sitemaps) and for GEO, Generative Engine Optimization, meaning how easily language models can extract, cite and reason about the content. Reads HTML, JSX, TSX, MDX, Astro, Vue and Svelte source and produces a graded report card with file:line citations and concrete fixes, optionally as JSON, CSV or SARIF. Use when the user asks for an SEO audit, a GEO, AEO (answer engine optimization) or AI-visibility audit, an LLM-friendliness check, or a structured data review of a site's source code.
 argument-hint: "[deep] [seo|geo] [fix] [path] [report.md] [json] [csv] [sarif] [live <domain>]"
 license: MIT
 compatibility: Any agent that can read files. The helper scripts are optional and need bash; CSV and SARIF export needs Python 3.8+. The live mode needs answer-engine tools supplied by the host.
 metadata:
   author: aelena
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # seo-geo-audit
 
 Audit a frontend repository for **classical SEO**, what a search crawler needs, and **GEO**, what a language model needs in order to extract, cite and reason about the content. The output is a report card with a grade per category, severities, `file:line` citations and a concrete fix for each finding.
+
+**AEO**, answer engine optimization, is covered by the GEO checks rather than scored separately. The term usually means shaping pages so an engine can lift a direct answer (featured snippets, People Also Ask, voice assistants), and the sources disagree on where it ends and GEO begins. `checks/geo.md` lists the checks that serve it. When the user asks for an AEO audit, run the GEO half as usual and lead the summary with those findings.
 
 Most checks here are judgement, not pattern matching. A scanner can tell that a meta description exists; this audit says whether it is a good one, and whether a paragraph could be quoted by an answer engine without its surrounding page.
 
@@ -55,7 +57,7 @@ The scripts in `scripts/` speed up discovery and extraction. When this skill is 
 
 ## Report format
 
-Follow `templates/report-card.md`. Every report has, in order: a summary with the overall grade and the three fixes that matter most; a grade and score per category; findings grouped by category and sorted by severity, each with its ID, severity, deduction, `file:line` occurrences and the fix; the citability scores; and what was not audited and why. `examples/good-site-report.md` and `examples/bad-site-report.md` show the expected depth.
+Follow `templates/report-card.md`. Every report has, in order: a summary with the overall grade and the three fixes that matter most; a grade and score per category; findings grouped by category and sorted by severity, each with its ID, severity, deduction, `file:line` occurrences and the fix; the citability scores; and what was not audited and why. Mark each finding whose ID is in the AEO list in `checks/geo.md` with `· AEO` after its title; the marker is for readers and changes no score. `examples/good-site-report.md` and `examples/bad-site-report.md` show the expected depth.
 
 ## Live answer-engine check (`live <domain>`, optional)
 

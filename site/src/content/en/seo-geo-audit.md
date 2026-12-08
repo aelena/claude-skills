@@ -4,6 +4,12 @@ Classical SEO scanners have existed for years. A scanner can tell you that a met
 
 That second question now matters as much as the first. ChatGPT, Perplexity and Google AI Overviews surface web content by reading it, so a site has to be legible to a language model as well as to a crawler. That is GEO, Generative Engine Optimization, and it is the interesting half of this skill: most of its checks are judgement, not pattern matching.
 
+## And AEO?
+
+AEO, answer engine optimization, is the newer name for shaping pages so an engine can lift a direct answer: featured snippets, People Also Ask, voice assistants. The usual split is that AEO is about being extracted as the answer and GEO about being cited when a model writes one from several sources, but practitioners disagree on the line and the tactics are the same.
+
+So AEO is covered by the GEO checks, not scored a second time. The ones that serve direct answers are marked `· AEO` in the report: FAQ and HowTo schema, self-contained and question-shaped headings followed by a direct answer, definition openings, and real lists and tables. Asking for an "AEO audit" runs the same audit and leads with those findings.
+
 ## What it checks
 
 - **30 classical SEO checks**: titles, descriptions, canonicals, viewport, semantic landmarks, alt text, robots, sitemaps, Open Graph and Twitter tags, and the usual anti-patterns.

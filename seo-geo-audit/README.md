@@ -4,6 +4,8 @@ A [Claude Code](https://code.claude.com/docs/en/skills) skill that audits a fron
 
 **What is GEO?** The things *language models* care about when they read your content. As AI-powered search (ChatGPT, Perplexity, Google AI Overviews) increasingly surfaces web content, your site needs to be readable not just by crawlers but by LLMs. GEO checks whether your content is easy for a model to extract, cite, and reason about — structured data, clear headings, `llms.txt`, FAQ schemas, and more.
 
+**And AEO?** Answer engine optimization means shaping pages so an engine can lift a direct answer: featured snippets, People Also Ask, voice assistants. It overlaps GEO almost entirely, and the sources disagree on where one ends, so it is covered by the GEO checks rather than scored twice. The answer-extraction checks (FAQ and HowTo schema, question-shaped headings with a direct answer, definition openings, real lists and tables) are marked `· AEO` in the report, and asking for an "AEO audit" leads with them. The list is in `checks/geo.md`.
+
 The novel value here is GEO. Classical SEO scanners have existed for years. But "is my site LLM-friendly?" is a question only Claude can really answer — because Claude is the consumer. The skill outputs a markdown report card with severities, `file:line` citations, and concrete fixes.
 
 ## What it produces
