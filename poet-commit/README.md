@@ -43,6 +43,10 @@ git and a shell. The token usage line after a commit appears only in Claude Code
 - `examples.md`: good and bad poetic commits
 - `scripts/commit.sh`, `scripts/token_report.sh`: optional helpers
 
+## Part of claude-skills
+
+One of nine skills in [aelena/claude-skills](https://github.com/aelena/claude-skills). This one has its own page, with examples, at [aelena.com/claude-skills/skills/poet-commit](https://aelena.com/claude-skills/skills/poet-commit/) ([en español](https://aelena.com/claude-skills/es/skills/poet-commit/)); the [website](https://aelena.com/claude-skills/) covers all nine and builds the install command for any subset.
+
 ## License
 
 MIT

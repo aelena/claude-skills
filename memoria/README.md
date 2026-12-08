@@ -1,6 +1,6 @@
 # memoria
 
-A [Claude Code](https://docs.anthropic.com/en/docs/claude-code) skill that gives every project a working memory between sessions: a local, untracked `_memoria.md` at the repo root, loaded automatically when a session starts.
+A [Claude Code](https://code.claude.com/docs/en/skills) skill that gives every project a working memory between sessions: a local, untracked `_memoria.md` at the repo root, loaded automatically when a session starts.
 
 ## Why
 
@@ -81,3 +81,7 @@ Environment variables, all optional:
 - `examples/_memoria.md` — worked example
 
 Hooks always exit 0 and log to `~/.claude/memoria/memoria.log`; a broken hook never blocks a session.
+
+## Part of claude-skills
+
+One of nine skills in [aelena/claude-skills](https://github.com/aelena/claude-skills). This one has its own page, with examples, at [aelena.com/claude-skills/skills/memoria](https://aelena.com/claude-skills/skills/memoria/) ([en español](https://aelena.com/claude-skills/es/skills/memoria/)); the [website](https://aelena.com/claude-skills/) covers all nine and builds the install command for any subset.

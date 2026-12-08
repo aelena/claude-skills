@@ -1,6 +1,6 @@
 # llms-txt
 
-A [Claude Code](https://docs.anthropic.com/en/docs/claude-code) skill that generates a high-quality `llms.txt` file at the root of any code repository, following the [llmstxt.org](https://llmstxt.org/) proposed standard.
+A [Claude Code](https://code.claude.com/docs/en/skills) skill that generates a high-quality `llms.txt` file at the root of any code repository, following the [llmstxt.org](https://llmstxt.org/) proposed standard.
 
 **What is llms.txt?** A curated markdown file that tells language models what your project is about, where the important docs live, and what they can skip. Think of it as `robots.txt` but for LLMs — a table of contents that fits in a model's context window so it can understand your repo without reading every file.
 
@@ -23,21 +23,19 @@ For a typical repo, the skill emits something like:
 
 The generated file is curated, not exhaustive. The whole point of `llms.txt` is restraint.
 
-## Quick install
+## Install
 
-Drop the folder into your Claude Code skills directory:
-
-```bash
-git clone https://github.com/aelena/llms-txt ~/.claude/skills/llms-txt
-```
-
-Or if you have it locally:
+From a clone of [claude-skills](https://github.com/aelena/claude-skills):
 
 ```bash
-cp -r llms-txt ~/.claude/skills/llms-txt
+./install.sh llms-txt              # macOS / Linux: symlinks the skill
 ```
 
-Restart Claude Code if it's running, then in any repo:
+```powershell
+.\install.ps1 -Skills llms-txt     # Windows: copies the skill
+```
+
+Or copy this directory to `~/.claude/skills/llms-txt/`. Restart Claude Code, then in any repo:
 
 ```
 /llms-txt
@@ -72,13 +70,6 @@ llms-txt/
 - Respects `.gitignore`
 - Never invents URLs
 
-## Related skills
+## Part of claude-skills
 
-Part of a family of small, opinionated Claude Code skills:
-
-- [claude-poetry-skill](https://github.com/aelena/claude-poetry-skill) — poetic git commit messages
-- [seo-geo-audit](https://github.com/aelena/seo-geo-audit) — frontend SEO + GEO auditing
-- [break-time](https://github.com/aelena/break-time) — ambient break reminders via hooks
-- [vibeasfunc](https://github.com/aelena/vibeasfunc) — VBA → functional C# modernization
-- [bpmnemonic](https://github.com/aelena/bpmnemonic) — BPMN → specs.md / prd.md translation
-- [repo-badges](https://github.com/aelena/repo-badges) — auto-detect toolchain and insert shields.io badges
+One of nine skills in [aelena/claude-skills](https://github.com/aelena/claude-skills). This one has its own page, with examples, at [aelena.com/claude-skills/skills/llms-txt](https://aelena.com/claude-skills/skills/llms-txt/) ([en español](https://aelena.com/claude-skills/es/skills/llms-txt/)); the [website](https://aelena.com/claude-skills/) covers all nine and builds the install command for any subset.

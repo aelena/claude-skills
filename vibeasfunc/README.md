@@ -2,7 +2,7 @@
 
 **ViBeAsFunC** — see your VBA's vibes anew, as functional C#.
 
-A [Claude Code](https://docs.anthropic.com/en/docs/claude-code) skill that translates legacy VBA (Excel macros, Word automation, Access modules) into idiomatic functional C# on .NET 10, or .NET 8 when the deployment is pinned there. Not a line-by-line transliteration — a structured rewrite that pulls business logic out of imperative loops, replaces error codes with `Result<T>` types, and pushes side effects to the boundary.
+A [Claude Code](https://code.claude.com/docs/en/skills) skill that translates legacy VBA (Excel macros, Word automation, Access modules) into idiomatic functional C# on .NET 10, or .NET 8 when the deployment is pinned there. Not a line-by-line transliteration — a structured rewrite that pulls business logic out of imperative loops, replaces error codes with `Result<T>` types, and pushes side effects to the boundary.
 
 ## What it produces
 
@@ -45,13 +45,19 @@ static void Main()
 
 The pure function (`SumLargeOrders`) is testable in 2ms with no Excel installed.
 
-## Quick install
+## Install
+
+From a clone of [claude-skills](https://github.com/aelena/claude-skills):
 
 ```bash
-cp -r vibeasfunc ~/.claude/skills/vibeasfunc
+./install.sh vibeasfunc              # macOS / Linux: symlinks the skill
 ```
 
-Then in any Claude Code session, paste a VBA module or point at a `.bas` / `.cls` / `.frm` file and say:
+```powershell
+.\install.ps1 -Skills vibeasfunc     # Windows: copies the skill
+```
+
+Or copy this directory to `~/.claude/skills/vibeasfunc/`. Restart Claude Code, then paste a VBA module or point at a `.bas` / `.cls` / `.frm` file and say:
 
 ```
 /vibeasfunc translate path/to/module.bas
@@ -106,13 +112,6 @@ The whole skill is a structured way to apply those three rules.
 
 The skill works without you reading anything. But if you want to understand *why* it makes the choices it does, the four `playbook/` files are short and worth the time. Start with `constructs.md` (the lookup table), then `patterns.md` (the idiomatic targets), then `pitfalls.md` (the war stories).
 
-## Related skills
+## Part of claude-skills
 
-Part of a family of small, opinionated Claude Code skills:
-
-- [claude-poetry-skill](https://github.com/aelena/claude-poetry-skill) — poetic git commit messages
-- [llms-txt](https://github.com/aelena/llms-txt) — generate llms.txt index files
-- [seo-geo-audit](https://github.com/aelena/seo-geo-audit) — frontend SEO + GEO auditing
-- [break-time](https://github.com/aelena/break-time) — ambient break reminders via hooks
-- [bpmnemonic](https://github.com/aelena/bpmnemonic) — BPMN → specs.md / prd.md translation
-- [repo-badges](https://github.com/aelena/repo-badges) — auto-detect toolchain and insert shields.io badges
+One of nine skills in [aelena/claude-skills](https://github.com/aelena/claude-skills). This one has its own page, with examples, at [aelena.com/claude-skills/skills/vibeasfunc](https://aelena.com/claude-skills/skills/vibeasfunc/) ([en español](https://aelena.com/claude-skills/es/skills/vibeasfunc/)); the [website](https://aelena.com/claude-skills/) covers all nine and builds the install command for any subset.

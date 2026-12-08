@@ -1,6 +1,6 @@
 # seo-geo-audit
 
-A [Claude Code](https://docs.anthropic.com/en/docs/claude-code) skill that audits a frontend codebase for both **classical SEO** (meta tags, semantic HTML, structured data, sitemaps) and **GEO** — Generative Engine Optimization.
+A [Claude Code](https://code.claude.com/docs/en/skills) skill that audits a frontend codebase for both **classical SEO** (meta tags, semantic HTML, structured data, sitemaps) and **GEO** — Generative Engine Optimization.
 
 **What is GEO?** The things *language models* care about when they read your content. As AI-powered search (ChatGPT, Perplexity, Google AI Overviews) increasingly surfaces web content, your site needs to be readable not just by crawlers but by LLMs. GEO checks whether your content is easy for a model to extract, cite, and reason about — structured data, clear headings, `llms.txt`, FAQ schemas, and more.
 
@@ -33,19 +33,19 @@ This is an example:
 
 See `examples/good-site-report.md` and `examples/bad-site-report.md` for full sample outputs.
 
-## Quick install
+## Install
+
+From a clone of [claude-skills](https://github.com/aelena/claude-skills):
 
 ```bash
-git clone https://github.com/aelena/seo-geo-audit ~/.claude/skills/seo-geo-audit
+./install.sh seo-geo-audit              # macOS / Linux: symlinks the skill
 ```
 
-Or:
-
-```bash
-cp -r seo-geo-audit ~/.claude/skills/seo-geo-audit
+```powershell
+.\install.ps1 -Skills seo-geo-audit     # Windows: copies the skill
 ```
 
-Then, from inside any frontend repo:
+Or copy this directory to `~/.claude/skills/seo-geo-audit/`. Restart Claude Code, then from inside any frontend repo:
 
 ```
 /seo-geo-audit
@@ -55,13 +55,13 @@ Then, from inside any frontend repo:
 
 ## Invocation cheatsheet
 
-`/seo-geo-audit` is the only slash command — Claude Code takes it from the skill's
-directory name. `/audit` and `/seo-geo` work as natural-language triggers but are
-not commands and will not autocomplete.
+`/seo-geo-audit` is the only slash command; Claude Code takes it from the skill's
+directory name. Elsewhere, ask in plain language: "audit this site for SEO", "is
+this LLM-friendly".
 
 The argument is a **mode**, not a target. The skill reads source from disk and
-never fetches a URL, so a domain name is not a valid argument; it audits the
-current directory unless you give it a path.
+audits the current directory unless you give it a path. A bare domain name is
+not a valid argument; only `live <domain>` reaches the network.
 
 | You say | What happens |
 |---|---|
@@ -75,6 +75,7 @@ current directory unless you give it a path.
 | `/seo-geo-audit json` | Also write the canonical machine-readable result |
 | `/seo-geo-audit csv` | Also write a flat CSV, one row per occurrence |
 | `/seo-geo-audit sarif` | Also write SARIF for GitHub code scanning |
+| `/seo-geo-audit live example.com` | Also check whether answer engines cite the domain today (needs host-provided answer-engine tools) |
 
 Modes combine: `/seo-geo-audit deep geo report.md`, or
 `/seo-geo-audit deep json csv sarif`.
@@ -144,6 +145,8 @@ seo-geo-audit/
 ├── checks/
 │   ├── seo.md            ← classical SEO checklist
 │   ├── geo.md            ← GEO checklist (the novel checks)
+│   ├── citability.md     ← five-dimension rubric for content blocks
+│   ├── ai-crawlers.md    ← AI crawlers by tier, for robots.txt
 │   └── scoring.md        ← severity-to-points rubric
 ├── templates/
 │   └── report-card.md    ← markdown report template
@@ -151,7 +154,9 @@ seo-geo-audit/
 │   ├── discover.sh       ← framework-aware file discovery
 │   ├── extract-head.sh   ← pull <head> content
 │   ├── find-jsonld.sh    ← extract JSON-LD blocks
-│   └── check-llms-txt.sh ← cross-skill probe
+│   ├── check-ai-files.sh ← llms.txt, llms-full.txt, ai.txt, ai-plugin.json
+│   └── render-formats.py ← derive CSV and SARIF from the JSON result
+├── schema/               ← JSON-LD templates for fix mode, and the result schema
 └── examples/
     ├── good-site-report.md
     └── bad-site-report.md
@@ -160,16 +165,9 @@ seo-geo-audit/
 ## Safety
 
 - **Read-only** by default. `fix` mode previews every edit and asks before applying.
-- **Source repo only.** Doesn't fetch live sites — that's Lighthouse territory.
+- **Source repo only.** Rendering, performance and Core Web Vitals are Lighthouse territory. Only `live` reaches the network, and only through tools the host provides.
 - **Never modifies** `robots.txt`, `noai` meta, or `llms.txt` without explicit user request.
 
-## Related skills
+## Part of claude-skills
 
-Part of a family of small, opinionated Claude Code skills:
-
-- [claude-poetry-skill](https://github.com/aelena/claude-poetry-skill) — poetic git commit messages
-- [llms-txt](https://github.com/aelena/llms-txt) — generate llms.txt index files
-- [break-time](https://github.com/aelena/break-time) — ambient break reminders via hooks
-- [vibeasfunc](https://github.com/aelena/vibeasfunc) — VBA → functional C# modernization
-- [bpmnemonic](https://github.com/aelena/bpmnemonic) — BPMN → specs.md / prd.md translation
-- [repo-badges](https://github.com/aelena/repo-badges) — auto-detect toolchain and insert shields.io badges
+One of nine skills in [aelena/claude-skills](https://github.com/aelena/claude-skills). This one has its own page, with examples, at [aelena.com/claude-skills/skills/seo-geo-audit](https://aelena.com/claude-skills/skills/seo-geo-audit/) ([en español](https://aelena.com/claude-skills/es/skills/seo-geo-audit/)); the [website](https://aelena.com/claude-skills/) covers all nine and builds the install command for any subset.

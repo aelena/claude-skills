@@ -1,27 +1,21 @@
 # break-time
 
-<!-- badges-start -->
-[![Claude Code skill](https://img.shields.io/badge/claude%20code-skill-cc785c?style=flat-square&logo=anthropic&logoColor=white)](https://docs.anthropic.com/en/docs/claude-code)
-[![Made with Bash](https://img.shields.io/badge/made%20with-bash-1f425f?style=flat-square&logo=gnubash&logoColor=white)](https://www.gnu.org/software/bash/)
-[![Top language](https://img.shields.io/github/languages/top/aelena/break-time?style=flat-square)](https://github.com/aelena/break-time)
-[![Repo size](https://img.shields.io/github/repo-size/aelena/break-time?style=flat-square)](https://github.com/aelena/break-time)
-[![Last commit](https://img.shields.io/github/last-commit/aelena/break-time?style=flat-square)](https://github.com/aelena/break-time/commits/main)
-[![Contributors](https://img.shields.io/github/contributors/aelena/break-time?style=flat-square)](https://github.com/aelena/break-time/graphs/contributors)
-[![Open issues](https://img.shields.io/github/issues/aelena/break-time?style=flat-square)](https://github.com/aelena/break-time/issues)
-<!-- badges-end -->
+An ambient [Claude Code](https://code.claude.com/docs/en/skills) skill that nudges you to take a break when you've been coding too long.
 
-An ambient [Claude Code](https://docs.anthropic.com/en/docs/claude-code) skill that nudges you to take a break when you've been coding too long.
+**You don't invoke it to get reminders**: once installed, it runs automatically on every prompt via a `UserPromptSubmit` hook. `/break-time` is there to check, snooze or reset the timer. Claude itself can't track wall-clock time across responses, but a shell hook can. When a threshold is crossed, Claude gets a one-line nudge injected into its context and mentions it naturally in its response.
 
-**This is not a command you invoke** — once installed, it runs automatically on every prompt via a `UserPromptSubmit` hook. Claude itself can't track wall-clock time across responses, but a shell hook can. When a threshold is crossed, Claude gets a one-line nudge injected into its context and mentions it naturally in its response.
+## Install
 
-## Quick install
+It needs Claude Code, a local install and bash (Git Bash on Windows).
 
-1. Copy this folder to `~/.claude/skills/break-time/`:
+1. From a clone of [claude-skills](https://github.com/aelena/claude-skills), install the skill:
    ```bash
-   cp -r break-time ~/.claude/skills/break-time
-   # or clone directly:
-   git clone https://github.com/aelena/break-time ~/.claude/skills/break-time
+   ./install.sh break-time              # macOS / Linux
    ```
+   ```powershell
+   .\install.ps1 -Skills break-time     # Windows
+   ```
+   Or copy this folder to `~/.claude/skills/break-time/`.
 
 2. Wire up the hook in `~/.claude/settings.json`. Merge this into the existing file (don't overwrite):
    ```json
@@ -62,19 +56,13 @@ STYLE=poetic            # friendly | aggressive | poetic
 
 | Command | Effect |
 |---|---|
-| `bash ~/.claude/skills/break-time/scripts/state.sh` | Show current state |
-| `bash ~/.claude/skills/break-time/scripts/next.sh` | Show next scheduled nudge |
-| `bash ~/.claude/skills/break-time/scripts/snooze.sh 60` | Snooze for 60 minutes |
-| `bash ~/.claude/skills/break-time/scripts/reset.sh` | Reset session timer |
+| `/break-time` | Show the current state: time worked, next threshold, snooze status |
+| `/break-time next` | Show when the next nudge fires |
+| `/break-time snooze 60` | Snooze for 60 minutes |
+| `/break-time reset` | Reset the session timer |
+| `/break-time configure` | Help editing `~/.claude/break-time.conf` |
 
-But it is probably better to just say things in chat, such as
-
-- "snooze break-time"
-- "show me break-time state"
-- "show next break-time" 
-- "reset the break timer"
-
-and Claude will run the right command for you.
+Plain language works as well: "snooze break-time", "when's my next break?", "I'm taking a break now". The scripts behind these are in `scripts/` and can be run directly, e.g. `bash ~/.claude/skills/break-time/scripts/state.sh`.
 
 ## How it works
 
@@ -91,13 +79,6 @@ Read `HOOKS-101.md` for the full beginner-friendly explanation of Claude Code ho
 - `scripts/state.sh` — print human-readable state
 - `scripts/next.sh` — print just the next scheduled nudge
 
-## Related skills
+## Part of claude-skills
 
-Part of a family of small, opinionated Claude Code skills:
-
-- [claude-poetry-skill](https://github.com/aelena/claude-poetry-skill) — poetic git commit messages
-- [llms-txt](https://github.com/aelena/llms-txt) — generate llms.txt index files
-- [seo-geo-audit](https://github.com/aelena/seo-geo-audit) — frontend SEO + GEO auditing
-- [vibeasfunc](https://github.com/aelena/vibeasfunc) — VBA → functional C# modernization
-- [bpmnemonic](https://github.com/aelena/bpmnemonic) — BPMN → specs.md / prd.md translation
-- [repo-badges](https://github.com/aelena/repo-badges) — auto-detect toolchain and insert shields.io badges
+One of nine skills in [aelena/claude-skills](https://github.com/aelena/claude-skills). This one has its own page, with examples, at [aelena.com/claude-skills/skills/break-time](https://aelena.com/claude-skills/skills/break-time/) ([en español](https://aelena.com/claude-skills/es/skills/break-time/)); the [website](https://aelena.com/claude-skills/) covers all nine and builds the install command for any subset.

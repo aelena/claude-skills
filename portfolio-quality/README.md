@@ -53,3 +53,7 @@ To scope it to one repository instead, copy this directory to `.claude/skills/po
 - Change scope, architecture or dependencies without asking.
 - Write `SPECS.md`, `QUALITY.md` or the README without showing the change first.
 - Run destructive tests against a live service.
+
+## Part of claude-skills
+
+One of nine skills in [aelena/claude-skills](https://github.com/aelena/claude-skills). This one has its own page, with examples, at [aelena.com/claude-skills/skills/portfolio-quality](https://aelena.com/claude-skills/skills/portfolio-quality/) ([en español](https://aelena.com/claude-skills/es/skills/portfolio-quality/)); the [website](https://aelena.com/claude-skills/) covers all nine and builds the install command for any subset.

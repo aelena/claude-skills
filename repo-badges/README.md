@@ -1,10 +1,6 @@
 # repo-badges
 
-<!-- badges-start -->
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat)](./LICENSE) [![Last Commit](https://img.shields.io/github/last-commit/aelena/repo-badges?style=flat)](https://github.com/aelena/repo-badges/commits) [![Issues](https://img.shields.io/github/issues/aelena/repo-badges?style=flat)](https://github.com/aelena/repo-badges/issues)
-<!-- badges-end -->
-
-A [Claude Code](https://docs.anthropic.com/en/docs/claude-code) skill that automatically detects your repository's toolchain, services, and metadata, then generates and inserts a complete set of [shields.io](https://shields.io) badges into your README.
+A [Claude Code](https://code.claude.com/docs/en/skills) skill that automatically detects your repository's toolchain, services, and metadata, then generates and inserts a complete set of [shields.io](https://shields.io) badges into your README.
 
 ## What It Does
 
@@ -21,6 +17,7 @@ A [Claude Code](https://docs.anthropic.com/en/docs/claude-code) skill that autom
 /repo-badges minimal   # Only build status + version + license
 /repo-badges full      # Include every applicable badge
 /repo-badges update    # Refresh existing badge section
+/repo-badges remove    # Delete the managed badge block
 ```
 
 ## Badge Categories
@@ -89,25 +86,20 @@ repo-badges/
     └── minimal-badges.md         # Example with minimal badges
 ```
 
-## Installation
+## Install
 
-Copy or clone into your Claude Code skills directory:
+From a clone of [claude-skills](https://github.com/aelena/claude-skills):
 
 ```bash
-git clone https://github.com/aelena/repo-badges ~/.claude/skills/repo-badges
-# or
-cp -r repo-badges ~/.claude/skills/repo-badges
+./install.sh repo-badges              # macOS / Linux: symlinks the skill
 ```
 
-Restart Claude Code, then invoke with `/repo-badges` in any repository. You can also trigger it with natural language ("add badges to readme", "shield up this repo").
+```powershell
+.\install.ps1 -Skills repo-badges     # Windows: copies the skill
+```
 
-## Related skills
+Or copy this directory to `~/.claude/skills/repo-badges/`. Restart Claude Code, then invoke it with `/repo-badges` in any repository. Natural language works too: "add badges to readme", "shield up this repo".
 
-Part of a family of small, opinionated Claude Code skills:
+## Part of claude-skills
 
-- [claude-poetry-skill](https://github.com/aelena/claude-poetry-skill) — poetic git commit messages
-- [llms-txt](https://github.com/aelena/llms-txt) — generate llms.txt index files
-- [seo-geo-audit](https://github.com/aelena/seo-geo-audit) — frontend SEO + GEO auditing
-- [break-time](https://github.com/aelena/break-time) — ambient break reminders via hooks
-- [vibeasfunc](https://github.com/aelena/vibeasfunc) — VBA → functional C# modernization
-- [bpmnemonic](https://github.com/aelena/bpmnemonic) — BPMN → specs.md / prd.md translation
+One of nine skills in [aelena/claude-skills](https://github.com/aelena/claude-skills). This one has its own page, with examples, at [aelena.com/claude-skills/skills/repo-badges](https://aelena.com/claude-skills/skills/repo-badges/) ([en español](https://aelena.com/claude-skills/es/skills/repo-badges/)); the [website](https://aelena.com/claude-skills/) covers all nine and builds the install command for any subset.

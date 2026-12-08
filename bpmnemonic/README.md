@@ -1,6 +1,6 @@
 # bpmnemonic
 
-**bpmnemonic** — BPMN + mnemonic. A [Claude Code](https://docs.anthropic.com/en/docs/claude-code) skill that turns BPMN 2.0 process diagrams into markdown documents you can actually read, search, version-control, and feed to a language model.
+**bpmnemonic** — BPMN + mnemonic. A [Claude Code](https://code.claude.com/docs/en/skills) skill that turns BPMN 2.0 process diagrams into markdown documents you can actually read, search, version-control, and feed to a language model.
 
 **BPMN** (Business Process Model and Notation) is the standard XML format for process diagrams — the flowcharts with lanes, gateways, and events that tools like Camunda, Bizagi, and Signavio export. This skill reads those `.bpmn` files and generates either a technical specification (`specs.md`), a product requirements document (`prd.md`), or both.
 
@@ -36,21 +36,19 @@ business days, a boundary timer event fires...
 
 The output preserves BPMN element IDs as HTML comments so re-running the skill on an updated diagram can detect drift.
 
-## Quick install
+## Install
 
-Copy the folder into your Claude Code skills directory:
-
-```bash
-cp -r bpmnemonic ~/.claude/skills/bpmnemonic
-```
-
-Or clone this repo directly:
+From a clone of [claude-skills](https://github.com/aelena/claude-skills):
 
 ```bash
-git clone https://github.com/aelena/bpmnemonic ~/.claude/skills/bpmnemonic
+./install.sh bpmnemonic              # macOS / Linux: symlinks the skill
 ```
 
-Then in any Claude Code session, point at a `.bpmn` file:
+```powershell
+.\install.ps1 -Skills bpmnemonic     # Windows: copies the skill
+```
+
+Or copy this directory to `~/.claude/skills/bpmnemonic/`. Restart Claude Code, then point it at a `.bpmn` file:
 
 ```
 /bpmnemonic spec path/to/process.bpmn
@@ -101,13 +99,6 @@ The whole skill is a structured way to apply those three rules.
 
 The skill works without you reading anything. But if you want to understand *why* it makes the choices it does, the four `playbook/` files are short and worth the time. Start with `elements.md` (the lookup table), then `extraction.md` (how to walk the XML), then `templates.md` (the output shapes), then `pitfalls.md` (what not to do).
 
-## Related skills
+## Part of claude-skills
 
-Part of a family of small, opinionated Claude Code skills:
-
-- [claude-poetry-skill](https://github.com/aelena/claude-poetry-skill) — poetic git commit messages
-- [llms-txt](https://github.com/aelena/llms-txt) — generate llms.txt index files
-- [seo-geo-audit](https://github.com/aelena/seo-geo-audit) — frontend SEO + GEO auditing
-- [break-time](https://github.com/aelena/break-time) — ambient break reminders via hooks
-- [vibeasfunc](https://github.com/aelena/vibeasfunc) — VBA → functional C# modernization
-- [repo-badges](https://github.com/aelena/repo-badges) — auto-detect toolchain and insert shields.io badges
+One of nine skills in [aelena/claude-skills](https://github.com/aelena/claude-skills). This one has its own page, with examples, at [aelena.com/claude-skills/skills/bpmnemonic](https://aelena.com/claude-skills/skills/bpmnemonic/) ([en español](https://aelena.com/claude-skills/es/skills/bpmnemonic/)); the [website](https://aelena.com/claude-skills/) covers all nine and builds the install command for any subset.
