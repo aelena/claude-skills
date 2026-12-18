@@ -1,0 +1,10 @@
+# project-brain: version control covers the brain, the companion app and the session rules.
+# Everything else in this folder (client documents, data, archives) stays out.
+/*
+!/.gitignore
+!/CLAUDE.md
+!/README.md
+!/brain/
+!/app/
+__pycache__/
+*.pyc

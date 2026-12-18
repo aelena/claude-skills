@@ -1,0 +1,2 @@
+# Keep the BOM-and-CRLF fixture byte for byte; the app tests read it that way on purpose.
+app/tests/fixtures/brain/mandate.md -text

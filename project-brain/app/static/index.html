@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project brain</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div id="shell">
+  <aside id="sidebar" aria-label="Navigation">
+    <div class="brand">
+      <div class="brand-title" id="brand-title">Project brain</div>
+      <div class="brand-sub" id="brand-sub"></div>
+    </div>
+    <form id="search-form" role="search" autocomplete="off">
+      <input id="search-input" type="search" placeholder="Search the brain   /" aria-label="Search the brain">
+    </form>
+    <nav id="nav" aria-label="Sections"></nav>
+    <div class="side-foot">
+      <div id="sync" class="sync" role="status" aria-live="polite">Connecting…</div>
+      <div class="side-actions">
+        <button id="theme-toggle" type="button" class="btn small" title="Switch theme">Theme: auto</button>
+        <button id="help-toggle" type="button" class="btn small" title="Keyboard shortcuts (?)">Keys</button>
+      </div>
+    </div>
+  </aside>
+  <main id="main" tabindex="-1"></main>
+</div>
+<dialog id="copy-dialog" aria-labelledby="copy-title">
+  <form method="dialog">
+    <h2 id="copy-title">Message</h2>
+    <p id="copy-note" class="muted"></p>
+    <textarea id="copy-text" rows="18" spellcheck="false"></textarea>
+    <div class="dialog-actions">
+      <button type="button" id="copy-again" class="btn primary">Copy to clipboard</button>
+      <button type="submit" class="btn">Close</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="help-dialog" aria-labelledby="help-title">
+  <form method="dialog">
+    <h2 id="help-title">Keyboard</h2>
+    <table class="keys">
+      <tr><td><kbd>/</kbd></td><td>Focus search</td></tr>
+      <tr><td><kbd>g</kbd> <kbd>t</kbd></td><td>Today</td></tr>
+      <tr><td><kbd>g</kbd> <kbd>c</kbd></td><td>Calendar</td></tr>
+      <tr><td><kbd>g</kbd> <kbd>q</kbd></td><td>Questions</td></tr>
+      <tr><td><kbd>g</kbd> <kbd>d</kbd></td><td id="help-dependencies">Dependencies</td></tr>
+      <tr><td><kbd>g</kbd> <kbd>a</kbd></td><td>Assessment</td></tr>
+      <tr><td><kbd>g</kbd> <kbd>e</kbd></td><td>Decisions</td></tr>
+      <tr><td><kbd>g</kbd> <kbd>j</kbd></td><td id="help-log">Log</td></tr>
+      <tr><td><kbd>g</kbd> <kbd>l</kbd></td><td>Library</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Leave a field or close a dialog</td></tr>
+      <tr><td><kbd>?</kbd></td><td>This help</td></tr>
+    </table>
+    <div class="dialog-actions"><button type="submit" class="btn">Close</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

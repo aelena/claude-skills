@@ -1,0 +1,10 @@
+{
+  "title": "Acme fleet-telemetry",
+  "subtitle": "Fixture brain",
+  "client": "Acme",
+  "dependencies_file": "dependencies.md",
+  "dependencies_label": "Client dependencies",
+  "log_dir": "log",
+  "log_label": "Log",
+  "people": ["Lead", "Sponsor", "Domain owner", "Client", "Org admin", "Claude"]
+}

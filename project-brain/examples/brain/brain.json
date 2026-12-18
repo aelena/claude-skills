@@ -1,0 +1,11 @@
+{
+  "title": "Acme fleet-telemetry",
+  "subtitle": "Project brain (fictional example)",
+  "owner": "Lead",
+  "client": "Acme",
+  "dependencies_file": "dependencies.md",
+  "dependencies_label": "Acme dependencies",
+  "log_dir": "log",
+  "log_label": "Log",
+  "people": ["Lead", "Sponsor", "Domain owner", "Acme", "Claude"]
+}

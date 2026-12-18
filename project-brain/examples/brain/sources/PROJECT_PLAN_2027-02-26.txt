@@ -1,0 +1,6 @@
+Extract of PROJECT_PLAN_2027-02-26 (fictional example). Original: docs folder, slide deck. Extracted 2027-03-01.
+
+1. Goal: a second depot live, single sign-on, a release path that does not depend on one person.
+2. Roles: Lead, Sponsor, Domain owner. Previous developer available until the end of month 1.
+4. Commitments at kickoff: staging environment reachable by Acme in month 1; database read access in week 1.
+6. Inputs from Acme: identity registration, depot export, acceptance criteria for the review gate.
