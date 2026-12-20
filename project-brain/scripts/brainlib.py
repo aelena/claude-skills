@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+from datetime import date
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
@@ -42,6 +43,17 @@ FIELD = re.compile(r"^- ([A-Za-z][A-Za-z -]*?):(?:\s(.*))?$")
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def is_date(text: str) -> bool:
+    """True for a real calendar date written ``YYYY-MM-DD``."""
+    if not DATE.match(text):
+        return False
+    try:
+        date.fromisoformat(text)
+    except ValueError:
+        return False
+    return True
 STAGE = re.compile(r"^Stage\s+(\d+)\s*[.:·\-–—]?\s*(.*)$", re.I)
 ACTIVITY = re.compile(r"^(\d{1,3})[.)]\s+(.*)$")
 DECISION = re.compile(r"^[-*]\s+(\d{4}-\d{2}-\d{2})\.\s+(.*)$")

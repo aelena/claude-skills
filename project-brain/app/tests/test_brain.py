@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from brain import Brain  # noqa: E402
 from parsers import (  # noqa: E402
     BrainPathError, needed_rank, normalise_dependency, normalise_finding, normalise_question,
-    parse_calendar, parse_decisions, parse_index, parse_item_file, parse_waits, safe_relative,
+    parse_calendar, parse_decisions, parse_index, parse_item_file, parse_waits, people_in, safe_relative,
     split_decision, split_sections, split_waits, status_key,
 )
 
@@ -202,6 +202,12 @@ class DecisionTests(unittest.TestCase):
 
 
 class SmallParserTests(unittest.TestCase):
+    def test_people_names_are_text_not_patterns(self) -> None:
+        people = ["Ana (PM", "C++ team", "A.B", "Domain owner"]
+        self.assertEqual(people_in("C++ team, Domain-owner", people), ["C++ team", "Domain owner"])
+        self.assertEqual(people_in("AxB", people), [])
+        self.assertEqual(people_in("A.B and Ana (PM", people), ["A.B", "Ana (PM"])
+
     def test_split_sections_ignores_headings_in_fences(self) -> None:
         parts = split_sections("intro\n\n## A\ntext\n```\n## not a heading\n```\n## B\nmore")
         self.assertEqual([p[0] for p in parts], ["", "A", "B"])
@@ -387,6 +393,8 @@ class BrainPayloadTests(unittest.TestCase):
         self.assertEqual((item_hit["item"], item_hit["href"]), ("Q1", "#/questions/Q1"))
         self.assertEqual(self.brain.api_search("<angle>")["files"][0]["hits"][0]["snippet_html"],
                          "Line two with <mark>&lt;angle&gt;</mark> brackets &amp; ampersand.")
+        self.assertNotIn("&<mark>", str(self.brain.api_search("lt")))
+        self.assertNotIn("&<mark>", str(self.brain.api_search("amp")))
         self.assertEqual(self.brain.api_search("zzzznothing")["total"], 0)
         self.assertEqual(self.brain.api_search(" ")["mode"], "none")
         self.assertEqual(self.brain.api_search("kickoff.txt")["files"][0]["path"], "sources/kickoff.txt")

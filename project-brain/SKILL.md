@@ -15,6 +15,12 @@ A persistent, structured context for an engagement that runs over weeks: one per
 
 Claude does not remember earlier sessions, and one long file does not scale: by week three it costs a whole context to read. The brain splits what is known into nodes with an index, gives every tracked item a fixed shape so tools can count and check it, and keeps each day's log in its own file.
 
+## Where it fits
+
+- **Taking over a codebase** for a client or another team: the full brain, assessment included. This is what it was built for.
+- **A new build, research or an internal project** with nothing inherited: the same brain without `assessment/` and `codebase/` (`init --no-assessment`). "Client" then means whoever the inputs come from: a platform team, a vendor, a sponsor.
+- **Work of a few days, or with nobody to wait for**: too much. A handover note (the memoria skill) is enough; say so instead of scaffolding.
+
 ## Recognising a brain
 
 A brain is present when the working folder holds `brain/00_INDEX.md` (or the current folder is `brain/`). Its settings are in `brain/brain.json`, its item formats in `brain/FORMAT.md`, its standing rules in the root `CLAUDE.md` between `<!-- project-brain:start -->` and `<!-- project-brain:end -->`.
@@ -45,9 +51,9 @@ In Claude Code the command is `/project-brain <command>`; elsewhere the user ask
 ### init
 
 1. If `brain/00_INDEX.md` already exists, say so and stop; offer `check` instead.
-2. Ask in one message, and accept "skip" for any of them: the project name; how the user wants to be named in the brain (a name or a role such as "Lead"); their role and mandate in a sentence; who external dependencies come from (the client's name); the product repository's path or URL; the people who will answer questions; whether to install the companion app. Look up whatever the folder already shows instead of asking.
-3. Run `python scripts/init.py <working-folder> --project ... --owner ... --role ... --client ... --product-repo ... --people "A,B,C" [--with-app]`. It creates the tree from `templates/`, writes `brain/brain.json`, appends the rules block to an existing `CLAUDE.md` inside the markers (never overwrites), writes the allow-list `.gitignore` and `README.md` if absent, and runs `git init`. It never commits or pushes. Show the user its notes (an existing `.gitignore`, a synced folder).
-4. If the product repository lives inside the working folder, stop and say so: the brain repository should not contain the product.
+2. Ask in one message, and accept "skip" for any of them: the project name; how the user wants to be named in the brain (a name or a role such as "Lead"); their role and mandate in a sentence; who external dependencies come from (the client's name); the product repository's path or URL; whether there is existing code to assess; the people who will answer questions; whether to install the companion app. Look up whatever the folder already shows instead of asking.
+3. Run `python scripts/init.py <working-folder> --project ... --owner ... --role ... --client ... --product-repo ... --people "A,B,C" [--no-assessment] [--with-app]`. Pass `--no-assessment` when there is no inherited code to assess; running init again without it adds the two folders later. It creates the tree from `templates/`, writes `brain/brain.json`, appends the rules block to an existing `CLAUDE.md` inside the markers (never overwrites), writes the allow-list `.gitignore` and `README.md` if absent, and runs `git init`. It never commits or pushes. Show the user its notes (an existing `.gitignore`, a synced folder).
+4. The script refuses, writing nothing, a folder that is inside another git repository or that already tracks other files: that is the product repository, and the allow-list `.gitignore` would hide every new file in it. Tell the user and suggest a sibling folder; pass `--in-existing-repo` only if they insist. Likewise, if the product repository is cloned inside the working folder, stop and say so: the brain repository should not contain the product.
 5. Then follow the first-day sequence in `reference/playbook.md`, one step at a time, with the user.
 
 ### day
@@ -66,14 +72,14 @@ Run `python scripts/status.py <folder>` and show its output. Add no more than th
 
 ### assess <area>
 
-1. The area becomes one file in `assessment/`, `NN_<area>.md`, with one ID prefix (see `reference/FORMAT.md`). Extend the file if it exists; IDs continue from the highest one.
+1. If the brain was set up without an assessment, run init again without `--no-assessment` first (it only adds what is missing), and add the two sections to `00_INDEX.md`. The area becomes one file in `assessment/`, `NN_<area>.md`, with one ID prefix (see `reference/FORMAT.md`). Extend the file if it exists; IDs continue from the highest one.
 2. Work from read-only evidence: an existing review in `codebase/`, or a new one. For a new or broad review, use parallel read-only agents, one file each in `codebase/`, with the briefs in `reference/review-prompts.md`. Record the commit read.
 3. Write each finding with `**Symptom.**`, `**Diagnosis.**`, `**Why it matters.**`, a severity, a confidence (`verified`, `inferred`, `reported`) and evidence with paths and lines or commands. No remedies and no "should": remediation is a separate file, written only when the user asks.
 4. Update the counts table in `assessment/README.md` and the index line, then run `check`.
 
 ### check
 
-Run `python scripts/check.py <folder>`. Exit code 1 means errors: missing fields, values outside their lists, duplicate IDs, references to items or activities that do not exist, headings that look like items but are not, broken links. Report them; fix them only if the user asks or you introduced them this session. Warnings (remedy language in a finding, a node missing from the index) are worth a sentence, not a detour. Run it before every commit of the brain.
+Run `python scripts/check.py <folder>`. Exit code 1 means errors: missing fields, values outside their lists, impossible dates, duplicate IDs, references to items or activities that do not exist, headings that look like items but are not, broken links. Report them; fix them only if the user asks or you introduced them this session. Warnings (remedy language in a finding, a node missing from the index) are worth a sentence, not a detour. Run it before every commit of the brain.
 
 ### app
 

@@ -9,6 +9,7 @@ import contextlib
 import io
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -117,6 +118,54 @@ class InitTests(TempDirTest):
         run(init, str(self.tmp), "--project", "P")
         self.assertTrue((self.tmp / ".git").exists())
 
+    def test_no_assessment_leaves_it_out_and_passes_check(self) -> None:
+        code, out = run(init, str(self.tmp), *self.ARGS, "--no-assessment")
+        self.assertEqual(code, 0, out)
+        self.assertFalse((self.tmp / "brain" / "assessment").exists())
+        self.assertFalse((self.tmp / "brain" / "codebase").exists())
+        for rel in ("brain/00_INDEX.md", "brain/calendar.md", "CLAUDE.md", "README.md"):
+            text = (self.tmp / rel).read_text(encoding="utf-8")
+            self.assertNotIn("<!--", text.replace(init.BLOCK_START, "").replace(init.BLOCK_END, ""), rel)
+            self.assertNotIn("assessment/", text, rel)
+        code, out = run(check, str(self.tmp), "--strict")
+        self.assertEqual(code, 0, out)
+
+    def test_default_tree_has_no_template_markers(self) -> None:
+        run(init, str(self.tmp), *self.ARGS)
+        for rel in ("brain/00_INDEX.md", "brain/calendar.md", "CLAUDE.md"):
+            text = (self.tmp / rel).read_text(encoding="utf-8")
+            self.assertNotIn("if:assessment", text, rel)
+            self.assertNotIn("<!-- end -->", text, rel)
+            self.assertIn("assessment/", text, rel)
+
+    @unittest.skipUnless(shutil.which("git"), "git not installed")
+    def test_refuses_a_product_repository(self) -> None:
+        git = ["git", "-C", str(self.tmp)]
+        subprocess.run(git + ["init", "-q"], check=True)
+        (self.tmp / "main.py").write_text("print(1)\n", encoding="utf-8")
+        subprocess.run(git + ["add", "main.py"], check=True)
+        code, out = run(init, str(self.tmp), "--project", "P")
+        self.assertEqual(code, 2, out)
+        self.assertIn("already tracks 1 other file", out)
+        self.assertFalse((self.tmp / "brain").exists())
+        self.assertFalse((self.tmp / ".gitignore").exists())
+        sub = self.tmp / "notes"
+        sub.mkdir()
+        code, out = run(init, str(sub), "--project", "P")
+        self.assertEqual(code, 2, out)
+        self.assertIn("is inside the git repository", out)
+        self.assertEqual(list(sub.iterdir()), [])
+        code, out = run(init, str(sub), "--project", "P", "--in-existing-repo")
+        self.assertEqual(code, 0, out)
+        self.assertTrue((sub / "brain" / "00_INDEX.md").exists())
+
+    @unittest.skipUnless(shutil.which("git"), "git not installed")
+    def test_init_again_in_its_own_repository(self) -> None:
+        run(init, str(self.tmp), "--project", "P")
+        subprocess.run(["git", "-C", str(self.tmp), "add", "-A"], check=True, capture_output=True)
+        code, out = run(init, str(self.tmp), "--project", "P")
+        self.assertEqual(code, 0, out)
+
     def test_fresh_brain_passes_check(self) -> None:
         run(init, str(self.tmp), *self.ARGS)
         code, out = run(check, str(self.tmp))
@@ -146,6 +195,10 @@ class CheckTests(TempDirTest):
         code, out = run(check, str(EXAMPLE), "--strict")
         self.assertEqual(code, 0, out)
         self.assertIn("6 questions, 4 dependencies, 5 findings in 2 file(s), 13 activities", out)
+
+    def test_impossible_date(self) -> None:
+        self.edit("questions.md", "- raised: 2027-03-01", "- raised: 2027-13-01")
+        self.assert_error(r"raised '2027-13-01' is not a YYYY-MM-DD date")
 
     def test_bad_enum(self) -> None:
         self.edit("questions.md", "- status: ready", "- status: pending")

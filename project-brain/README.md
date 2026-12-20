@@ -27,7 +27,9 @@ Needs Python 3.9 or later (standard library only) and git. No network, no packag
 
 ## Use
 
-Open Claude Code in the working folder for the engagement (not the product repository) and say "set up a project brain" or `/project-brain init`. Claude asks once for the project name, your role, the client, the product repository and the people who will answer questions, then scaffolds the brain and runs `git init`. It never commits or pushes on its own.
+Open Claude Code in the working folder for the engagement (not the product repository; `init` refuses a folder that already tracks other files) and say "set up a project brain" or `/project-brain init`. Claude asks once for the project name, your role, the client, the product repository and the people who will answer questions, then scaffolds the brain and runs `git init`. It never commits or pushes on its own.
+
+It was built for taking over a codebase, but nothing else in it depends on that. For a new build, a research project or internal work, `init --no-assessment` leaves out `assessment/` and `codebase/`, and "client" is whoever your inputs come from. For work of a few days it is too much: use [`memoria`](../memoria/) alone.
 
 | Say | Effect |
 |---|---|
@@ -43,6 +45,7 @@ The scripts also run on their own:
 
 ```bash
 python scripts/init.py ~/work/acme --project "Acme fleet-telemetry" --owner Lead --client Acme --with-app
+python scripts/init.py ~/work/billing --project "Billing rewrite" --client "Platform team" --no-assessment
 python scripts/new_day.py ~/work/acme --prompt "Today we focus on the CI history."
 python scripts/status.py ~/work/acme
 python scripts/check.py ~/work/acme        # exit 1 on errors; --strict fails on warnings too

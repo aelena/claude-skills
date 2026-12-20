@@ -6,7 +6,7 @@ license: MIT
 compatibility: Any agent that can read and write files. Running the project's own checks needs a shell. The helper script is optional and needs bash.
 metadata:
   author: aelena
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # portfolio-quality
@@ -37,6 +37,7 @@ These hold in every mode.
 - **Keep the user's scope.** Do not turn a small tool into an enterprise platform. Do not change scope, architecture or dependencies to satisfy a gate; report the gap instead.
 - **Do not move the goalposts.** Never quietly redefine an acceptance criterion or a release threshold so that a check passes. If one changes, record the change and the reason.
 - **Ask before writing.** Show `SPECS.md`, `QUALITY.md` or README changes and get a yes before writing them. If the repository already has an equivalent file under another name, use that file.
+- **Running checks runs code.** A build, an install or a test suite executes whatever the repository contains. In a repository the user did not write (a candidate's, a vendor's, a download), ask before installing dependencies or running anything, and record a declined check as NOT TESTED.
 - **Passing is not certification.** Never call a project production-ready because it passed this skill.
 
 ## Step 1 in every mode: read, then classify
@@ -70,6 +71,8 @@ Keep requirements separate from hypotheses. Record consequential trade-offs as a
 ## `review`
 
 Run a review at specification review, after a major architecture change, and before a portfolio release.
+
+When a `QUALITY.md` already exists, it is the previous record, not evidence. Read it for what was claimed and at which commit, then check every gate again against the current code: no status is carried forward. In the summary, say which statuses changed since that record and why.
 
 1. **Inspect the actual artifacts and run the applicable checks** in the available environment: build, lint, type checks, tests, the documented local run path. Record each exact command and its outcome.
 2. **Give every baseline gate a status and its evidence.**
@@ -109,6 +112,8 @@ Run a review at specification review, after a major architecture change, and bef
    | PORTFOLIO-READY | Every applicable baseline gate passes or has a justified exclusion |
    | CONDITIONAL | No material gate fails, but at least one is NOT TESTED or has a minor gap. List what would close each |
    | NOT READY | A material gate fails, or an experiment lacks its documentation |
+
+   A gate is **material** when a reader relying on the verdict would be misled if it failed. Reproducibility, Correctness, and Security and privacy are always material when they apply; so is any gate behind a claim the README or case study makes (a project that advertises low latency makes Performance and cost material). Treat the others as material too unless you can say in the record why a gap there is minor for this project.
 
    A failed or untested material gate rules out an unconditional ready claim. For a production candidate, add the list of what real deployment still needs. PORTFOLIO-READY is not production certification.
 

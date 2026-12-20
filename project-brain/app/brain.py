@@ -546,8 +546,7 @@ class Brain:
             order = [f["path"] for g in self._library() for f in g["files"]]
             known = {f["path"] for f in files}
             order += sorted(known - set(order))
-            mark = re.compile("(" + "|".join(re.escape(html.escape(t, quote=False)) for t in
-                                             sorted(terms, key=len, reverse=True)) + ")", re.I)
+            mark = re.compile("(" + "|".join(re.escape(t) for t in sorted(terms, key=len, reverse=True)) + ")", re.I)
 
             def collect(mode: str) -> list[dict[str, Any]]:
                 found: list[dict[str, Any]] = []
@@ -605,7 +604,10 @@ class Brain:
                 href = refs[item_id]["href"]
             hits.append({"line": offset + index + 1, "heading": heading["text"] if heading else "",
                          "item": item_id, "href": href,
-                         "snippet_html": mark.sub(r"<mark>\1</mark>", html.escape(snippet, quote=False))})
+                         "snippet_html": "".join(
+                             f"<mark>{html.escape(part, quote=False)}</mark>" if i % 2
+                             else html.escape(part, quote=False)
+                             for i, part in enumerate(mark.split(snippet)))})
         return hits
 
     def api_overview(self) -> dict[str, Any]:

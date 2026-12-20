@@ -192,7 +192,7 @@ def people_in(text: str, people: list[str]) -> list[str]:
     text = re.sub(r"\([^)]*\)", " ", text)
     found: list[tuple[int, str]] = []
     for person in people:
-        m = re.search(r"\b" + person.replace(" ", r"[ -]?") + r"\b", text, re.I)
+        m = re.search(r"(?<!\w)" + re.escape(person).replace(r"\ ", "[ -]?") + r"(?!\w)", text, re.I)
         if m:
             found.append((m.start(), person))
     return [person for _, person in sorted(found)]

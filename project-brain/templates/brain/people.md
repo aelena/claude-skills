@@ -11,7 +11,7 @@ Roles first, then names. The names used in a question's `for` field are listed u
 
 - **{{OWNER}}.** {{ROLE}}
 
-## {{CLIENT}}
+## {{CLIENT_HEADING}}
 
 Teams, what each owns, and what each owes us. A team is a better owner for a dependency than a person.
 

@@ -4,7 +4,8 @@
 Usage:
     python init.py [TARGET] --project NAME [--owner NAME] [--role TEXT] [--client NAME]
                    [--product-repo PATH] [--people "A,B,C"] [--log-dir log]
-                   [--with-app] [--no-git] [--update-block] [--dry-run]
+                   [--no-assessment] [--with-app] [--no-git] [--in-existing-repo]
+                   [--update-block] [--dry-run]
 
 TARGET is the working folder (default: the current directory). The script
 
@@ -16,6 +17,15 @@ TARGET is the working folder (default: the current directory). The script
 - creates ``TARGET/README.md`` and the allow-list ``TARGET/.gitignore`` if absent;
 - with ``--with-app``, copies the companion app to ``TARGET/app/``;
 - runs ``git init`` if TARGET is not yet a repository (unless ``--no-git``).
+
+``--no-assessment`` leaves out ``assessment/`` and ``codebase/`` and every mention
+of them, for work with no inherited codebase to assess (a new build, research,
+an internal project). They can be added later by running init again without it.
+
+It refuses a TARGET that is inside another git repository, or that is a
+repository already tracking other files: that is a product repository, and the
+allow-list ``.gitignore`` would hide every new file in it. ``--in-existing-repo``
+overrides the refusal.
 
 A file that already exists is kept as it is and reported as "kept". It never
 commits and never pushes.
@@ -40,6 +50,10 @@ from brainlib import SKILL_DIR, TEMPLATES, utf8_output  # noqa: E402
 BLOCK_START = "<!-- project-brain:start -->"
 BLOCK_END = "<!-- project-brain:end -->"
 SYNCED_FOLDERS = ("onedrive", "dropbox", "google drive", "icloud")
+TRACKED_FILES = (".gitignore", "CLAUDE.md", "README.md")
+TRACKED_FOLDERS = ("brain/", "app/")
+CONDITIONAL = re.compile(r"^<!-- if:assessment -->\n(.*?)(?:^<!-- else -->\n(.*?))?^<!-- end -->\n", re.S | re.M)
+ASSESSMENT_FOLDERS = ("assessment/", "codebase/")
 
 
 class Report:
@@ -61,6 +75,16 @@ def fill(text: str, values: dict[str, str]) -> str:
     return text
 
 
+def conditional(text: str, assessment: bool) -> str:
+    """Keep the ``if:assessment`` branch of each marked block, or its ``else`` branch (which may be absent)."""
+    return CONDITIONAL.sub(lambda m: m.group(1) if assessment else (m.group(2) or ""), text)
+
+
+def render(path: Path, values: dict[str, str], assessment: bool) -> str:
+    """A template file's text with its conditional blocks resolved and its placeholders filled."""
+    return fill(conditional(path.read_text(encoding="utf-8"), assessment), values)
+
+
 def write_new(path: Path, text: str, report: Report) -> None:
     """Write ``text`` to ``path`` only if the file does not exist."""
     if path.exists():
@@ -72,19 +96,21 @@ def write_new(path: Path, text: str, report: Report) -> None:
         path.write_text(text, encoding="utf-8", newline="\n")
 
 
-def scaffold_brain(brain: Path, values: dict[str, str], log_dir: str, dep_file: str, report: Report) -> None:
+def scaffold_brain(brain: Path, values: dict[str, str], log_dir: str, dep_file: str, assessment: bool,
+                   report: Report) -> None:
     """Copy the brain templates into ``brain``, renaming the log folder and dependency file."""
     source = TEMPLATES / "brain"
     for path in sorted(source.rglob("*")):
         if not path.is_file():
             continue
         rel = path.relative_to(source).as_posix()
+        if not assessment and rel.startswith(ASSESSMENT_FOLDERS):
+            continue
         if rel.startswith("log/"):
             rel = log_dir + rel[len("log"):]
         if rel == "dependencies.md":
             rel = dep_file
-        text = fill(path.read_text(encoding="utf-8"), values)
-        write_new(brain / rel, text, report)
+        write_new(brain / rel, render(path, values, assessment), report)
 
 
 def brain_json(args: argparse.Namespace, dep_file: str) -> str:
@@ -164,6 +190,31 @@ def copy_app(target: Path, report: Report) -> None:
             shutil.copy2(path, out)
 
 
+def foreign_repository(target: Path) -> Optional[str]:
+    """Say why ``target`` looks like somebody else's repository, or return None."""
+    git = shutil.which("git")
+    if not git:
+        return None
+    top = subprocess.run([git, "-C", str(target), "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    if top.returncode != 0:
+        return None
+    toplevel = Path(top.stdout.strip())
+    try:
+        same = toplevel.samefile(target)
+    except OSError:
+        same = False
+    if not same:
+        return f"{target} is inside the git repository at {toplevel}."
+    listed = subprocess.run([git, "-C", str(target), "ls-files", "-z"], capture_output=True, text=True,
+                            encoding="utf-8", errors="replace")
+    other = [p for p in listed.stdout.split("\0")
+             if p and p not in TRACKED_FILES and not p.startswith(TRACKED_FOLDERS)]
+    if other:
+        shown = ", ".join(other[:3]) + (", ..." if len(other) > 3 else "")
+        return f"{target} is a git repository that already tracks {len(other)} other file(s) ({shown})."
+    return None
+
+
 def git_init(target: Path, report: Report) -> list[str]:
     """Run ``git init`` unless the folder is already inside a repository."""
     if (target / ".git").exists():
@@ -196,8 +247,12 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--people", default="", help="comma-separated names allowed in a question's 'for'")
     parser.add_argument("--log-dir", default="log", help="daily log folder name (default: log; 'bitacora' works)")
     parser.add_argument("--dependencies-file", default="dependencies.md", help="dependency register file name")
+    parser.add_argument("--no-assessment", action="store_true",
+                        help="leave out assessment/ and codebase/: no inherited codebase to assess")
     parser.add_argument("--with-app", action="store_true", help="copy the companion app to TARGET/app")
     parser.add_argument("--no-git", action="store_true", help="do not run git init")
+    parser.add_argument("--in-existing-repo", action="store_true",
+                        help="go ahead even if TARGET is inside, or is, a repository tracking other files")
     parser.add_argument("--update-block", action="store_true", help="refresh the rules block in CLAUDE.md")
     parser.add_argument("--dry-run", action="store_true", help="report what would be done; write nothing")
     args = parser.parse_args(argv)
@@ -211,20 +266,30 @@ def main(argv: Optional[list[str]] = None) -> int:
     if not target.is_dir():
         print(f"init: {target} is not a folder", file=sys.stderr)
         return 2
+    if not args.in_existing_repo:
+        reason = foreign_repository(target)
+        if reason:
+            print(f"init: {reason} A brain lives in a working folder of its own, with its own repository, "
+                  "apart from the product code: its allow-list .gitignore would hide every new file here. "
+                  "Nothing was written. Pick another folder, or pass --in-existing-repo if this is intended.",
+                  file=sys.stderr)
+            return 2
 
     values = {
         "PROJECT": args.project, "OWNER": args.owner, "ROLE": args.role, "CLIENT": args.client,
         "PRODUCT_REPO": args.product_repo, "DATE": date.today().isoformat(), "LOG_DIR": args.log_dir,
         "DEPENDENCIES_FILE": args.dependencies_file,
+        "CLIENT_HEADING": args.client[:1].upper() + args.client[1:],
     }
+    if args.product_repo == "—":
+        values["PRODUCT_REPO"] = "location not recorded yet"
+    assessment = not args.no_assessment
     report = Report(args.dry_run)
     brain = target / "brain"
-    scaffold_brain(brain, values, args.log_dir, args.dependencies_file, report)
+    scaffold_brain(brain, values, args.log_dir, args.dependencies_file, assessment, report)
     write_new(brain / "brain.json", brain_json(args, args.dependencies_file), report)
-    claude_md(target, fill((TEMPLATES / "root" / "CLAUDE.md").read_text(encoding="utf-8"), values),
-              args.update_block, report)
-    write_new(target / "README.md", fill((TEMPLATES / "root" / "README.md").read_text(encoding="utf-8"), values),
-              report)
+    claude_md(target, render(TEMPLATES / "root" / "CLAUDE.md", values, assessment), args.update_block, report)
+    write_new(target / "README.md", render(TEMPLATES / "root" / "README.md", values, assessment), report)
     warnings = gitignore(target, values, report)
     if args.with_app:
         copy_app(target, report)

@@ -5,7 +5,7 @@
 #
 # Targets .NET 10 (LTS) by default when a 10.x SDK is installed, else .NET 8.
 # Pass --framework net8.0 when the deployment is pinned to .NET 8; its
-# support ends on 10 November 2026.
+# support ended on 10 November 2026.
 #
 # Creates a clean directory layout with:
 #   - a console project (the composition root / boundary)

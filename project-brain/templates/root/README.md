@@ -1,10 +1,10 @@
 # {{PROJECT}}: project brain
 
-Private working repository of {{OWNER}}. It holds the persistent context for the engagement: what has to be delivered, what is known about the codebase, what is waiting on whom, and a log of how the work moved day by day.
+Private working repository of {{OWNER}}. It holds the persistent context for the engagement: what has to be delivered, what is known so far, what is waiting on whom, and a log of how the work moved day by day.
 
-It is not the product. The product code lives in `{{PRODUCT_REPO}}`, cloned separately. Nothing here is deployed anywhere.
+It is not the product. The product code is kept separately ({{PRODUCT_REPO}}). Nothing here is deployed anywhere.
 
-**Confidential.** The assessment may name security weaknesses with file and line. Keep the repository private.
+**Confidential.** It holds working notes about {{CLIENT}} and other people, and an assessment may name security weaknesses with file and line. Keep the repository private.
 
 ## What is in here
 

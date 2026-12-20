@@ -27,6 +27,11 @@ fi
 total="$(printf '%s\n' "$files" | grep -c . || true)"
 echo "portfolio-quality inventory: $(pwd)"
 echo "files considered: $total"
+prefix="$(git rev-parse --show-prefix 2>/dev/null || true)"
+if [ -n "$prefix" ]; then
+  echo "note     this is a subdirectory of the repository at $(git rev-parse --show-toplevel 2>/dev/null);"
+  echo "         CI, the license, lockfiles and the changelog may live at its root, so look there before recording a gap"
+fi
 echo
 
 # check <gate> <label> <extended regex matched against each path, case-insensitive>

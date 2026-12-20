@@ -30,9 +30,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from brainlib import (  # noqa: E402
     utf8_output,
-    CONFIDENCES, CONFIG_KEYS, DATE, DEPENDENCY_FIELDS, DEPENDENCY_STATUSES, FINDING_FIELDS, INDEX_FILE, LINK,
+    CONFIDENCES, CONFIG_KEYS, DEPENDENCY_FIELDS, DEPENDENCY_STATUSES, FINDING_FIELDS, INDEX_FILE, LINK,
     PLACEHOLDER, PRIORITIES, QUESTION_FIELDS, QUESTION_STATUSES, SEVERITIES, UNKNOWN, Brain, BrainNotFound,
-    Item, ItemFile, find_brain, load_brain, norm, parse_decisions, read_text, references, split_front_matter,
+    Item, ItemFile, find_brain, is_date, load_brain, norm, parse_decisions, read_text, references, split_front_matter,
     strip_fences,
 )
 
@@ -99,7 +99,7 @@ class Checker:
 
     def check_date(self, f: ItemFile, item: Item, key: str, required: bool = False) -> None:
         raw = item.value(key)
-        if raw and not DATE.match(raw):
+        if raw and not is_date(raw):
             self.error(f.path, item.line, f"{item.id}: {key} '{raw}' is not a YYYY-MM-DD date or {UNKNOWN}")
         elif required and not raw and key in item.fields:
             self.error(f.path, item.line, f"{item.id}: {key} needs a date")
@@ -255,7 +255,7 @@ class Checker:
         for path in sorted(log_dir.glob("*.md")):
             if path.name.lower() == "readme.md":
                 continue
-            if not DATE.match(path.stem):
+            if not is_date(path.stem):
                 self.warn(f"{rel}/{path.name}", 0, "log files are named YYYY-MM-DD.md")
                 continue
             text = read_text(path)
@@ -289,7 +289,7 @@ class Checker:
                 continue
             text = read_text(path)
             meta, body, offset = split_front_matter(text)
-            if meta.get("updated") and not DATE.match(meta["updated"]):
+            if meta.get("updated") and not is_date(meta["updated"]):
                 self.warn(rel, 1, f"front matter 'updated: {meta['updated']}' is not a date")
             lines = text.split("\n")
             fenced = strip_fences(lines)

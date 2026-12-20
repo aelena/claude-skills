@@ -15,9 +15,14 @@ This folder is documentation plus the project brain. It is not the product.
 2. Nothing goes to {{CLIENT}} or to anyone else without {{OWNER}}'s go-ahead. Claude drafts; {{OWNER}} sends.
 3. Every fact in the brain carries a source and a date, and says whether it was verified (read or run by us), inferred, or reported (claimed by a document or a person).
 4. Tracked items (questions, dependencies, findings) keep the fixed shapes in `brain/FORMAT.md`. IDs are never reused or renumbered.
+<!-- if:assessment -->
 5. Assessment before remediation: `brain/assessment/` holds symptoms and diagnosis only. Remedies are written later, in separate files, when {{OWNER}} asks.
 6. The calendar holds activities, order and dependencies. Not hours.
 7. No secret values in the brain. Name the variable and where it lives.
+<!-- else -->
+5. The calendar holds activities, order and dependencies. Not hours.
+6. No secret values in the brain. Name the variable and where it lives.
+<!-- end -->
 
 ### Every working day
 
@@ -28,5 +33,5 @@ This folder is documentation plus the project brain. It is not the product.
 
 ### Version control
 
-This folder is a git repository covering only `brain/`, `app/`, `CLAUDE.md`, `README.md` and `.gitignore` (an allow-list). Everything else here, client documents included, stays untracked. The remote is private: the assessment may name security weaknesses with file and line.
+This folder is a git repository covering only `brain/`, `app/`, `CLAUDE.md`, `README.md` and `.gitignore` (an allow-list). Everything else here, client documents included, stays untracked. The remote is private: the brain holds what {{CLIENT}} told {{OWNER}} in confidence, and an assessment may name security weaknesses with file and line.
 <!-- project-brain:end -->
