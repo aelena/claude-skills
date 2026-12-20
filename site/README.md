@@ -12,7 +12,8 @@ npm run build      # static output in site/dist
 ## Adding a skill
 
 1. Add an entry to `src/data/skills.ts`: the slug, three things to try, a short example and the text in both languages. The card, the install picker and the skill count all follow from it.
-2. Optional: give it a dedicated page by adding `src/content/en/<slug>.md` and `src/content/es/<slug>.md`. A skill with both files gets `/skills/<slug>/`, and its card links there instead of to GitHub.
+2. Run `npm run og` to render its link-preview image into `public/og/` (needs Chrome or Edge on the machine; the PNGs are committed), and commit the result. Run it too after changing a tagline.
+3. Optional: give it a dedicated page by adding `src/content/en/<slug>.md` and `src/content/es/<slug>.md`. A skill with both files gets `/skills/<slug>/`, and its card links there instead of to GitHub.
 
 ## Where things are
 
