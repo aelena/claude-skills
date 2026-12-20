@@ -4,11 +4,11 @@
 [![Claude Code skills](https://img.shields.io/badge/claude%20code-skills-cc785c?style=flat-square&logo=anthropic&logoColor=white)](https://code.claude.com/docs/en/skills) [![License](https://img.shields.io/github/license/aelena/claude-skills?style=flat-square)](https://github.com/aelena/claude-skills/blob/main/LICENSE) [![Top language](https://img.shields.io/github/languages/top/aelena/claude-skills?style=flat-square)](https://github.com/aelena/claude-skills) [![Platform](https://img.shields.io/badge/platform-macos%20%7C%20linux%20%7C%20windows-lightgrey?style=flat-square)](#install)
 <!-- badges-end -->
 
-Nine [Claude Code](https://claude.com/claude-code) skills. Each one exists because I hit the problem it solves and got tired of re-explaining it.
+Ten [Claude Code](https://claude.com/claude-code) skills. Each one exists because I hit the problem it solves and got tired of re-explaining it.
 
 **Website: [aelena.com/claude-skills](https://aelena.com/claude-skills/)** ([en español](https://aelena.com/claude-skills/es/)). It has a page per skill with examples, and a picker that writes the install command for the skills you choose.
 
-They share a shape: a `SKILL.md` that tells Claude when to engage and how to think about the task, a playbook of domain knowledge it can load on demand, worked examples, and shell scripts for the parts that should be deterministic rather than inferred. No skill here asks Claude to guess at something a script can establish.
+They share a shape: a `SKILL.md` that tells Claude when to engage and how to think about the task, a playbook of domain knowledge it can load on demand, worked examples, and scripts for the parts that should be deterministic rather than inferred. No skill here asks Claude to guess at something a script can establish.
 
 ## Install
 
@@ -84,6 +84,15 @@ The rule underneath is that a claim without evidence does not get written down: 
 
 [More about `portfolio-quality`](https://aelena.com/claude-skills/skills/portfolio-quality/)
 
+### [`project-brain`](project-brain/)
+Keeps the durable context of an engagement that runs for weeks in a `brain/` folder of small linked Markdown nodes, in its own private repository beside the product code: the mandate, the people, decisions with their reasons, questions routed to whoever can answer them, what must come from the client and what you do if it slips, an assessment of the inherited code (symptoms and diagnosis, no remedies), a calendar of activities and a log file per worked day.
+
+Questions, dependencies and findings have a fixed shape, so four standard-library Python scripts scaffold, validate and summarise the brain, and an optional read-only local app browses it. Built for taking over a codebase for a client; `init --no-assessment` fits it to a new build or internal work. Pairs with `memoria`, which stays the short handover note that points into it.
+
+**Try:** `/project-brain init`, `/project-brain status`, `/project-brain ask <person>`, "where are we on the project"
+
+[More about `project-brain`](https://aelena.com/claude-skills/skills/project-brain/)
+
 ### [`memoria`](memoria/)
 Gives every project a working memory between sessions: a local, never-committed `_memoria.md` with how to resume, what is half-done, what was decided and why, open questions, and what comes next. A `SessionStart` hook loads it into context and stamps the current session id, so `claude --resume <id>` is always the right one; a `SessionEnd` hook logs any session that changed things without updating it.
 
@@ -134,6 +143,21 @@ Two things I would pass on. Put the trigger phrases in the `description` frontma
 Built by [Antonio Elena](https://aelena.com). Advisory work at [sig-intent.com](https://sig-intent.com).
 
 ## Changelog
+
+### 2026-12-20: `project-brain`, the tenth skill
+
+A structured, version-controlled memory for work that lasts weeks, kept apart from the product code.
+
+- **A brain of small nodes with an index**, so a session reads the index and only what the task needs: mandate, people, decisions, questions, dependencies, calendar, assessment, a log file per day.
+- **Fixed item shapes.** Questions (`Q5`), dependencies (`D1`) and findings (`REPO-01`) are a heading plus `- key: value` fields. `check.py` validates them (fields, allowed values, real dates, duplicate IDs, references that resolve, broken links) and `status.py` summarises them in fifteen lines.
+- **Nothing is sent without you.** `ask <person>` drafts one message per person; a question becomes `asked` only when you say it went out.
+- **Assessment before remediation.** Findings carry symptom, diagnosis, severity, confidence and evidence, and no fixes.
+- **`init` protects the product repository.** It refuses a folder that is inside another repository or already tracks other files, and writes an allow-list `.gitignore` so client documents in the working folder stay untracked.
+- **`init --no-assessment`** for a new build, research or internal work with no inherited code.
+- **An optional companion app**: a read-only local web view on 127.0.0.1, standard-library Python and plain JavaScript, no build.
+- **105 tests** across the scripts and the app, standard library only.
+
+Also in this release, `portfolio-quality` 1.1.0: "material gate" is defined, an existing `QUALITY.md` is treated as the previous record with every gate checked again, the skill asks before running code in a repository you did not write, and `inventory.sh` says when it was pointed at a subdirectory of a larger repository.
 
 ### 2026-12-08: `seo-geo-audit` recognises AEO
 

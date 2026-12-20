@@ -75,7 +75,9 @@ That is from the [worked example](https://github.com/aelena/claude-skills/blob/m
 | CONDITIONAL | No material gate fails, but at least one is NOT TESTED or has a minor gap |
 | NOT READY | A material gate fails |
 
-The verdict can be CONDITIONAL, and often should be.
+A gate is material when a reader relying on the verdict would be misled if it failed. Reproducibility, correctness, and security and privacy always are; so is any gate behind a claim the README makes.
+
+The verdict can be CONDITIONAL, and often should be. When a `QUALITY.md` already exists, it is the previous record and not evidence: every gate is checked again, and no status is carried forward.
 
 ## What it will not do
 
@@ -83,4 +85,5 @@ The verdict can be CONDITIONAL, and often should be.
 - **Move the goalposts.** It never quietly redefines an acceptance criterion so that a check passes.
 - **Change your scope, architecture or dependencies** to satisfy a gate. It reports the gap.
 - **Write `SPECS.md`, `QUALITY.md` or the README** without showing the change first.
+- **Run an unfamiliar repository's code unasked.** A build or a test suite executes whatever the repository contains, so in a repository you did not write it asks first, and records a declined check as NOT TESTED.
 - **Call anything production-ready.** PORTFOLIO-READY is not production certification.

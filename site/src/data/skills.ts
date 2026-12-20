@@ -197,6 +197,35 @@ Operability          | N/A        | Local demo; deploy
     },
   },
   {
+    slug: 'project-brain',
+    try: ['/project-brain init', '/project-brain status', '/project-brain ask Sponsor', '"where are we on the project"'],
+    example: {
+      label: '/project-brain status',
+      code: `Acme fleet-telemetry
+Questions: 6 · open 2 · ready 1 · asked 1 · answered 1
+  Sponsor: 1 ready · Domain owner: 1 open
+  High priority, not yet asked: Q1, Q5
+Dependencies: 4 · requested 1 · late 1
+  At risk: D2 late (needed Week 2),
+           D3 unknown (needed Month 1)
+Findings: 5 in 2 file(s) · high 2 · medium 2 · low 1
+Calendar: Stage 0. Ground · 2/4 done
+  3. Assessment v1 …             [under way]
+  4. First question batches …    [waiting]
+Log: latest 2027-03-01 · 2 open at end of day`,
+    },
+    text: {
+      en: {
+        tagline: 'The memory of a project that lasts weeks.',
+        body: 'Keeps a `brain/` folder of small linked Markdown nodes beside the product code, in its own private repository: the mandate, the people, decisions with their reasons, questions routed to whoever can answer them, what you are waiting for from the client and what you do if it slips, findings about the code you inherited, a calendar of activities and a log per day. Every tracked item has a fixed shape, so scripts validate and summarise it and an optional local app browses it.',
+      },
+      es: {
+        tagline: 'La memoria de un proyecto que dura semanas.',
+        body: 'Mantiene una carpeta `brain/` de nodos Markdown pequeños y enlazados junto al código del producto, en su propio repositorio privado: el encargo, las personas, las decisiones con sus motivos, las preguntas dirigidas a quien puede responderlas, lo que esperas del cliente y qué haces si se retrasa, los hallazgos sobre el código heredado, un calendario de actividades y una bitácora por día. Cada elemento tiene una forma fija, de modo que unos scripts lo validan y resumen y una aplicación local opcional permite recorrerlo.',
+      },
+    },
+  },
+  {
     slug: 'memoria',
     hook: 'optional',
     hookFile: 'memoria/example-settings.json',

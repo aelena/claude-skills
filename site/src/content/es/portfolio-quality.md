@@ -75,7 +75,9 @@ Es del [ejemplo resuelto](https://github.com/aelena/claude-skills/blob/main/port
 | CONDITIONAL | No falla ningún criterio importante, pero al menos uno está NOT TESTED o tiene un hueco menor |
 | NOT READY | Falla un criterio importante |
 
-El veredicto puede ser CONDITIONAL, y muchas veces debería serlo.
+Un criterio es importante cuando su fallo engañaría a quien se fía del veredicto. La reproducibilidad, la corrección y la seguridad y privacidad lo son siempre, y también cualquier criterio que respalde algo que el README afirma.
+
+El veredicto puede ser CONDITIONAL, y muchas veces debería serlo. Si ya existe un `QUALITY.md`, es el registro anterior y no una prueba: cada criterio se vuelve a comprobar y ningún estado se hereda.
 
 ## Lo que no hace
 
@@ -83,4 +85,5 @@ El veredicto puede ser CONDITIONAL, y muchas veces debería serlo.
 - **Mover la portería.** Nunca redefine en silencio un criterio de aceptación para que una comprobación pase.
 - **Cambiar tu alcance, tu arquitectura o tus dependencias** para cumplir un criterio. Informa del hueco.
 - **Escribir `SPECS.md`, `QUALITY.md` o el README** sin enseñar antes el cambio.
+- **Ejecutar sin preguntar el código de un repositorio ajeno.** Una compilación o una batería de tests ejecuta lo que haya en el repositorio, así que en uno que no has escrito tú pregunta antes, y anota como NOT TESTED la comprobación que rechaces.
 - **Llamar a nada «listo para producción».** PORTFOLIO-READY no es una certificación de producción.

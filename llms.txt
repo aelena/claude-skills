@@ -1,6 +1,6 @@
 # claude-skills
 
-> Nine Claude Code skills by Antonio Elena. Each is a self-contained directory with a SKILL.md describing when to engage and how to reason about the task, plus playbooks, worked examples and deterministic shell scripts. No dependencies between them; install one or all.
+> Ten Claude Code skills by Antonio Elena. Each is a self-contained directory with a SKILL.md describing when to engage and how to reason about the task, plus playbooks, worked examples and deterministic scripts. No dependencies between them; install one or all.
 
 Skills are installed by placing a skill directory in `~/.claude/skills/`. `install.sh` symlinks them (macOS/Linux); `install.ps1` copies them (Windows).
 
@@ -12,6 +12,7 @@ Skills are installed by placing a skill directory in `~/.claude/skills/`. `insta
 - [repo-badges](repo-badges/SKILL.md): Detects a repository's real characteristics and adds the corresponding shields.io badges.
 - [llms-txt](llms-txt/SKILL.md): Generates or validates an llms.txt file per the llmstxt.org spec.
 - [portfolio-quality](portfolio-quality/SKILL.md): Holds a project to an evidence-based quality bar scaled to its class; writes SPECS.md, checks baseline and AI gates, and records each status with its evidence in QUALITY.md.
+- [project-brain](project-brain/SKILL.md): A version-controlled brain/ folder of small linked Markdown nodes for a multi-week engagement, kept apart from the product code: mandate, people, decisions, routed questions, client dependencies with fallbacks, assessment findings, calendar and daily log, with scripts that scaffold, validate and summarise it and an optional read-only local app.
 - [memoria](memoria/SKILL.md): A local, untracked _memoria.md per project holding resume id, state, decisions, open questions and next steps; loaded by a SessionStart hook, with a SessionEnd hook that logs sessions which forgot to update it.
 - [break-time](break-time/SKILL.md): Wall-clock break reminders inside a Claude Code session, implemented as a UserPromptSubmit hook.
 - [poet-commit](poet-commit/SKILL.md): Composes git commit messages as Japanese short-form poetry, with form selected by diff size.
