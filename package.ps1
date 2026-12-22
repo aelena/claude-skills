@@ -17,9 +17,9 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $RepoDir = $PSScriptRoot
 $DistDir = Join-Path $RepoDir 'dist'
-$ExcludeDirs = @('.claude', '.git', 'node_modules')
-$ExcludeFiles = @('.gitignore', '.DS_Store', 'Thumbs.db')
-$TextExtensions = @('.md', '.sh', '.py', '.json', '.txt', '.yaml', '.yml', '.ps1', '')
+$ExcludeDirs = @('.claude', '.git', 'node_modules', '__pycache__')
+$ExcludeFiles = @('.gitignore', '.gitattributes', '.DS_Store', 'Thumbs.db')
+$TextExtensions = @('.md', '.sh', '.py', '.json', '.txt', '.yaml', '.yml', '.ps1', '.cmd', '.css', '.js', '.html', '')
 
 if (-not $Skills) {
     $Skills = Get-ChildItem -Directory $RepoDir |
