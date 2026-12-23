@@ -49,6 +49,7 @@
   const cfg = {
     title: 'Project brain', subtitle: '', client: 'the client', dependencies_file: 'dependencies.md',
     dependencies_label: 'Dependencies', log_dir: 'log', log_label: 'Log', people: [],
+    roadmap: false,
   };
   const cssKey = (s) => String(s || 'none').toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
@@ -363,6 +364,17 @@
       const grid = h('div', { class: 'cards' });
       root.append(grid);
 
+      const rm = d.roadmap;
+      if (rm) {
+        grid.append(card(`Roadmap: next is ${[rm.milestone.title, rm.milestone.stated || rm.milestone.date].filter(Boolean).join(', ')}`, '#/roadmap',
+          h('p', { class: 'muted' }, `${rm.done} of ${rm.total} outcomes done`, rm.problems ? ` · ${plural(rm.problems, 'disagreement')} with the calendar` : ''),
+          h('h3', {}, 'Can move now'),
+          rm.movable.length ? itemList(rm.movable.map((o) => [rmChip(o), ` ${o.title}`])) : empty('Everything waits for something.'),
+          rm.blockers.length ? [h('h3', {}, 'Holds the most outcomes'),
+            itemList(rm.blockers.map((b) => [refChip({ ...b.chip, text: '' }), ` ${b.chip.title || b.chip.text || ''} `,
+              h('span', { class: 'muted' }, plural(b.reach, 'outcome'))]))] : null));
+      }
+
       grid.append(card('Questions by who must answer', '#/questions',
         q.by_person.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'mini' },
           h('thead', {}, h('tr', {}, h('th', {}, 'For'), q.statuses.map((s) => h('th', { class: 'num' }, s)), h('th', { class: 'num' }, 'open + high'))),
@@ -419,6 +431,184 @@
     h('h2', {}, href ? h('a', { href }, title) : title), content);
   const empty = (text) => h('p', { class: 'empty-line' }, text);
   const itemList = (rows) => h('ul', { class: 'plain item-list' }, rows.map((row) => h('li', {}, row)));
+
+  // Roadmap --------------------------------------------------------------
+  const RM_WORDS = { 'in-progress': 'in progress', waiting: 'waits for earlier' };
+  const rmBadge = (state) => badge(state, RM_WORDS[state] || state, state === 'ready' ? 'rm-ready' : '');
+  const rmHref = (id) => '#/roadmap/' + id;
+  const rmChip = (o) => refChip({ kind: 'roadmap', label: o.id, status: RM_WORDS[o.state] || o.state, title: o.title, href: rmHref(o.id) });
+  const kindTag = (o) => (o.kind ? h('span', { class: `kind kind-${cssKey(o.kind)}` }, o.kind) : null);
+  const chipLine = (label, chips) => (chips.length
+    ? h('div', { class: 'chips' }, h('span', { class: 'chips-label' }, label), chips.map(refChip)) : null);
+
+  VIEWS.roadmap = {
+    title: 'Roadmap', key: 'r', expands: true,
+    load: () => api('/api/roadmap'),
+    render(root, d, route) {
+      const mode = ['board', 'map'].includes(route.params.view) && !route.arg ? route.params.view : 'list';
+      const byId = Object.fromEntries(d.items.map((o) => [o.id, o]));
+      const modeBtn = (key, label) => h('button', {
+        type: 'button', class: 'btn', 'aria-pressed': mode === key ? 'true' : 'false',
+        onclick: () => { location.hash = makeHash('roadmap', '', { view: key === 'list' ? '' : key }); },
+      }, label);
+      root.append(pageHead(d.title, 'Outcomes above the calendar. Whether each can start, and what holds it, is computed from the calendar, the questions and the dependencies.',
+        modeBtn('list', 'By milestone'), modeBtn('board', 'Board'), modeBtn('map', 'Dependency map'),
+        h('a', { class: 'btn', href: libHref(d.path) }, 'Open roadmap.md')));
+      if (!d.items.length) {
+        root.append(empty(cfg.roadmap ? 'No "### RM-01 · title" outcomes were found in roadmap.md.' : 'This brain has no roadmap.md. It is optional; FORMAT.md describes it.'));
+        return;
+      }
+      if (d.problems.length) {
+        root.append(h('details', { class: 'notes drift', open: true },
+          h('summary', {}, `${plural(d.problems.length, 'disagreement')} between the roadmap and the other files`),
+          h('ul', {}, d.problems.map((p) => h('li', {}, p.text)))));
+      }
+      if (mode === 'board') return roadmapBoard(root, d);
+      if (mode === 'map') return roadmapMap(root, d, byId);
+
+      root.append(h('div', { class: 'cards rm-top' },
+        card('Can move now', null, itemList(d.items.filter((o) => ['in-progress', 'ready'].includes(o.state))
+          .map((o) => [rmChip(o), ` ${o.title} `, h('span', { class: 'muted' }, `unlocks ${o.unlocks}`)]))),
+        card('Answers and inputs that hold the most', null, d.blockers.length ? [
+          h('p', { class: 'muted' }, 'Counted in outcomes that cannot finish without it, directly or further down the line.'),
+          itemList(d.blockers.slice(0, 8).map((b) => [refChip({ ...b.chip, text: '' }), ` ${b.chip.title || b.chip.text || ''} `,
+            h('span', { class: 'muted' }, plural(b.reach, 'outcome'))]))] : empty('Nothing is held by others.')),
+        card('Longest chain', null, h('p', { class: 'muted' }, 'The most outcomes that must follow one another, counted in steps, not in days.'),
+          h('ol', { class: 'rm-chain' }, d.chain.map((id) => h('li', {}, h('a', { class: 'ref', href: rmHref(id) }, id), ' ', byId[id].title))))));
+
+      const chosen = paramSet('state'), kindSet = paramSet('kind');
+      const kinds = [...new Set(d.items.map((o) => o.kind).filter(Boolean))];
+      root.append(h('div', { class: 'toolbar no-print' },
+        kinds.length ? pills('Kind', 'kind', kinds, (k) => d.items.filter((o) => o.kind === k).length) : null,
+        pills('State', 'state', d.states, (s) => d.items.filter((o) => o.state === s).length),
+        textFilter('r-filter', 'Filter outcomes')));
+      const known = new Set(d.milestones.map((m) => m.id));
+      const loose = d.items.some((o) => !known.has(o.milestone)) ? [{ id: '', title: 'No milestone', stated: '', source: '' }] : [];
+      let any = false;
+      for (const m of d.milestones.concat(loose)) {
+        const mine = d.items.filter((o) => (m.id ? o.milestone === m.id : !known.has(o.milestone)));
+        const rows = mine.filter((o) => inSet(chosen, o.state) && inSet(kindSet, o.kind) && matchesText(route.params.q, o.id, o.title, o.body, o.delivers, o.owner));
+        if (!rows.length) continue;
+        any = true;
+        root.append(h('section', { class: 'group' },
+          h('div', { class: 'group-head' },
+            h('h2', {}, m.stated || m.date, m.stated || m.date ? ' · ' : null, m.title,
+              h('span', { class: 'muted count' }, `${mine.filter((o) => o.state === 'done').length}/${mine.length} done`)),
+            m.source ? h('span', { class: 'muted count' }, `Source: ${m.source}`) : null),
+          itemTable({
+            view: 'roadmap', items: rows,
+            columns: [
+              { head: 'Outcome', cls: 'c-title', cell: (o) => [o.title, ' ', kindTag(o)] },
+              { head: 'State', cell: (o) => rmBadge(o.state) },
+              { head: 'Held by', cls: 'c-long', cell: (o) => heldBy(o, byId) },
+              { head: 'Delivers', cls: 'wide-only', cell: (o) => o.delivers },
+              { head: 'Activities', cls: 'wide-only nowrap', cell: (o) => (o.activities.length ? `${o.done_activities}/${o.activities.length} done` : '') },
+              { head: 'Unlocks', cls: 'wide-only num', cell: (o) => o.unlocks || '' },
+            ],
+            detail: (o) => h('div', {},
+              o.body_html ? prose(o.body_html) : null,
+              fieldLine([['Owner', o.owner], ['Delivers', o.delivers]]),
+              o.depends.length ? h('div', { class: 'chips' }, h('span', { class: 'chips-label' }, 'Depends on'),
+                o.depends.map((id) => (byId[id] ? rmChip(byId[id]) : id))) : null,
+              chipLine('Needs to start', o.to_start), chipLine('Needs to finish', o.to_finish),
+              chipLine('Calendar activities', o.activity_chips)),
+          })));
+      }
+      if (!any) root.append(empty('No outcome matches the filters.'));
+    },
+  };
+
+  /** What stands in the way of starting, or, once it can move, of finishing. */
+  function heldBy(o, byId) {
+    if (['done', 'parked'].includes(o.state)) return '';
+    const open = (chips) => chips.filter((c) => c.open).map((c) => refChip({ ...c, text: '' }));
+    const start = o.waits_on.map((id) => rmChip(byId[id])).concat(open(o.to_start));
+    if (start.length) return h('div', { class: 'chips' }, start);
+    const finish = open(o.to_finish);
+    return finish.length ? h('div', { class: 'chips' }, h('span', { class: 'chips-label' }, 'to finish'), finish) : '';
+  }
+
+  function roadmapBoard(root, d) {
+    const when = Object.fromEntries(d.milestones.map((m) => [m.id, m.stated || m.date]));
+    const byId = Object.fromEntries(d.items.map((o) => [o.id, o]));
+    root.append(h('div', { class: 'board' }, d.states.filter((s) => s !== 'parked' || d.items.some((o) => o.state === s)).map((s) => {
+      const mine = d.items.filter((o) => o.state === s);
+      return h('section', { class: 'board-col', 'aria-label': RM_WORDS[s] || s },
+        h('h2', {}, rmBadge(s), h('span', { class: 'muted count' }, mine.length)),
+        mine.map((o) => h('article', { class: `act t-${cssKey(s)}` },
+          h('header', {}, h('a', { class: 'ref', href: rmHref(o.id) }, o.id), h('span', { class: 'muted count' }, when[o.milestone] || '')),
+          h('div', { class: 'act-body' }, o.title, ' ', kindTag(o)),
+          heldBy(o, byId))),
+        mine.length ? null : empty('None'));
+    })));
+  }
+
+  /** Dependency map: one column per step, an arrow from each outcome to those that need it. */
+  function roadmapMap(root, d, byId) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const s = (tag, attrs, ...kids) => {
+      const el = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) if (v != null) el.setAttribute(k, v);
+      el.append(...kids);
+      return el;
+    };
+    const W = 178, H = 66, GX = 44, GY = 16, PAD = 8;
+    const columns = [];
+    for (const o of d.items) (columns[o.depth] = columns[o.depth] || []).push(o);
+    const tall = Math.max(...columns.map((c) => c.length));
+    const at = {};
+    columns.forEach((col, x) => {
+      const mean = (o) => { const ys = o.map_edges.map((id) => at[id].y); return ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : 0; };
+      if (x) col.sort((a, b) => mean(a) - mean(b) || a.id.localeCompare(b.id));
+      const top = PAD + (tall - col.length) * (H + GY) / 2;
+      col.forEach((o, y) => { at[o.id] = { x: PAD + x * (W + GX), y: top + y * (H + GY) }; });
+    });
+    const width = PAD * 2 + columns.length * (W + GX) - GX, height = PAD * 2 + tall * (H + GY) - GY;
+    const svg = s('svg', { class: 'rm-map', width, height, viewBox: `0 0 ${width} ${height}`, role: 'group', 'aria-label': 'Dependency map of the roadmap' });
+    svg.append(s('defs', {}, s('marker', { id: 'rm-arrow', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 9, markerHeight: 9, markerUnits: 'userSpaceOnUse', orient: 'auto' },
+      s('path', { d: 'M0 0 L8 4 L0 8 z' }))));
+    const edges = [], nodes = {};
+    for (const o of d.items) for (const dep of o.map_edges) {
+      const a = at[dep], b = at[o.id];
+      const x1 = a.x + W, y1 = a.y + H / 2, x2 = b.x - 2, y2 = b.y + H / 2;
+      const step = d.chain.indexOf(o.id);
+      const el = s('path', { class: 'rm-edge' + (step > 0 && d.chain[step - 1] === dep ? ' chain' : ''),
+        d: `M${x1} ${y1} C${x1 + GX / 2 + 6} ${y1} ${x2 - GX / 2 - 6} ${y2} ${x2} ${y2}`, 'marker-end': 'url(#rm-arrow)' });
+      edges.push({ from: dep, to: o.id, el });
+      svg.append(el);
+    }
+    const wrap = (text, max, rows) => {
+      const lines = [''];
+      for (const word of text.split(' ')) {
+        const cur = lines[lines.length - 1];
+        if (cur && (cur + ' ' + word).length > max) lines.push(word); else lines[lines.length - 1] = cur ? cur + ' ' + word : word;
+      }
+      if (lines.length > rows) { lines.length = rows; lines[rows - 1] = lines[rows - 1].slice(0, max - 1) + '…'; }
+      return lines;
+    };
+    const walk = (id, next, seen = new Set()) => { for (const n of next(id)) if (!seen.has(n)) { seen.add(n); walk(n, next, seen); } return seen; };
+    const focusOn = (id) => {
+      const keep = id && new Set([id, ...walk(id, (i) => edges.filter((e) => e.to === i).map((e) => e.from)),
+        ...walk(id, (i) => edges.filter((e) => e.from === i).map((e) => e.to))]);
+      for (const [n, el] of Object.entries(nodes)) el.classList.toggle('dim', !!keep && !keep.has(n));
+      for (const e of edges) e.el.classList.toggle('dim', !!keep && !(keep.has(e.from) && keep.has(e.to)));
+    };
+    for (const o of d.items) {
+      const { x, y } = at[o.id];
+      const lines = wrap(o.title, 27, 3);
+      const el = s('a', { href: rmHref(o.id), class: `rm-node s-${o.state}${o.on_chain ? ' chain' : ''}`, 'aria-label': `${o.id} ${o.title}, ${RM_WORDS[o.state] || o.state}` },
+        s('title', {}, `${o.id} · ${o.title} · ${RM_WORDS[o.state] || o.state}`),
+        s('rect', { x, y, width: W, height: H, rx: 6 }),
+        s('text', { x: x + 9, y: y + 15, class: 'rm-id' }, o.id),
+        s('text', { x: x + W - 9, y: y + 15, class: 'rm-state', 'text-anchor': 'end' }, RM_WORDS[o.state] || o.state),
+        ...lines.map((line, n) => s('text', { x: x + 9, y: y + 30 + n * 13, class: 'rm-title' }, line)));
+      for (const [on, id] of [['mouseenter', o.id], ['mouseleave', ''], ['focus', o.id], ['blur', '']]) el.addEventListener(on, () => focusOn(id));
+      nodes[o.id] = el;
+      svg.append(el);
+    }
+    root.append(h('p', { class: 'muted' }, 'Left to right: each outcome stands one step after the last one it depends on. Thick lines mark the longest chain. Point at an outcome to see only what leads to it and what it unlocks.'),
+      h('div', { class: 'rm-scroll' }, svg));
+  }
 
   // Calendar -------------------------------------------------------------
   VIEWS.calendar = {
@@ -764,9 +954,10 @@
   // ---------------------------------------------------------------- chrome
 
   const NAV = [
-    ['today', 'Today', null], ['calendar', 'Calendar', null], ['questions', 'Questions', 'questions'],
-    ['dependencies', 'Dependencies', 'dependencies'], ['assessment', 'Assessment', 'assessment'],
-    ['decisions', 'Decisions', null], ['log', 'Log', null], ['library', 'Library', 'files'],
+    ['today', 'Today', null], ['roadmap', 'Roadmap', null], ['calendar', 'Calendar', null],
+    ['questions', 'Questions', 'questions'], ['dependencies', 'Dependencies', 'dependencies'],
+    ['assessment', 'Assessment', 'assessment'], ['decisions', 'Decisions', null], ['log', 'Log', null],
+    ['library', 'Library', 'files'],
   ];
 
   /** Read brain.json through the API and apply the title and labels. */
@@ -780,13 +971,14 @@
     }
     $('#brand-title').textContent = cfg.title;
     $('#brand-sub').textContent = cfg.subtitle;
+    $('#help-roadmap').hidden = !cfg.roadmap;
     $('#help-dependencies').textContent = cfg.dependencies_label;
     $('#help-log').textContent = cfg.log_label;
     document.title = cfg.title;
   }
 
   function buildNav() {
-    $('#nav').replaceChildren(h('ul', {}, NAV.map(([view, label, count]) => h('li', {}, h('a', {
+    $('#nav').replaceChildren(h('ul', {}, NAV.filter(([view]) => view !== 'roadmap' || cfg.roadmap).map(([view, label, count]) => h('li', {}, h('a', {
       href: `#/${view}`, 'data-view': view, title: `${label} (g then ${VIEWS[view].key})`,
     }, h('span', { class: 'nav-label' }, label),
       count ? h('span', { class: 'nav-n', 'data-count': count }, '') : null,
@@ -880,7 +1072,7 @@
       if (pendingG && Date.now() - pendingG < 1500) {
         pendingG = 0;
         const hit = Object.entries(VIEWS).find(([, v]) => v.key === e.key.toLowerCase());
-        if (hit) { e.preventDefault(); location.hash = `#/${hit[0]}`; }
+        if (hit && (hit[0] !== 'roadmap' || cfg.roadmap)) { e.preventDefault(); location.hash = `#/${hit[0]}`; }
         return;
       }
       if (e.key === 'g') pendingG = Date.now();

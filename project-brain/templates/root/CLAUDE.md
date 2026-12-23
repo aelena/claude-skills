@@ -28,6 +28,7 @@ This folder is documentation plus the project brain. It is not the product.
 
 - Today's log is `brain/{{LOG_DIR}}/YYYY-MM-DD.md`. Record {{OWNER}}'s directional prompts verbatim, then what was done, decided and left open.
 - New decision: a dated line in `brain/decisions.md`, with the reason. New unknown: an item in `brain/questions.md` routed to who can answer it.
+- If there is a `brain/roadmap.md`, an activity, question or dependency that changes may start, finish or hold an outcome: update it. `check.py` reports where it disagrees with the calendar.
 - When a node changes, update its `updated:` date and its line in `brain/00_INDEX.md`.
 - End of session: validate with the project-brain skill's `scripts/check.py`, then commit the brain. Push only to the private remote {{OWNER}} has given, and only when asked.
 

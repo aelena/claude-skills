@@ -4,7 +4,7 @@
 Usage:
     python init.py [TARGET] --project NAME [--owner NAME] [--role TEXT] [--client NAME]
                    [--product-repo PATH] [--people "A,B,C"] [--log-dir log]
-                   [--no-assessment] [--with-app] [--no-git] [--in-existing-repo]
+                   [--no-assessment] [--with-roadmap] [--with-app] [--no-git] [--in-existing-repo]
                    [--update-block] [--dry-run]
 
 TARGET is the working folder (default: the current directory). The script
@@ -21,6 +21,10 @@ TARGET is the working folder (default: the current directory). The script
 ``--no-assessment`` leaves out ``assessment/`` and ``codebase/`` and every mention
 of them, for work with no inherited codebase to assess (a new build, research,
 an internal project). They can be added later by running init again without it.
+
+``--with-roadmap`` adds ``roadmap.md``, milestones and outcomes above the
+calendar. It is usually added later, by running init again with it, once the
+calendar is worth summarising; the index line is then added by hand.
 
 It refuses a TARGET that is inside another git repository, or that is a
 repository already tracking other files: that is a product repository, and the
@@ -45,14 +49,14 @@ from typing import Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from brainlib import SKILL_DIR, TEMPLATES, utf8_output  # noqa: E402
+from brainlib import ROADMAP_FILE, SKILL_DIR, TEMPLATES, utf8_output  # noqa: E402
 
 BLOCK_START = "<!-- project-brain:start -->"
 BLOCK_END = "<!-- project-brain:end -->"
 SYNCED_FOLDERS = ("onedrive", "dropbox", "google drive", "icloud")
 TRACKED_FILES = (".gitignore", "CLAUDE.md", "README.md")
 TRACKED_FOLDERS = ("brain/", "app/")
-CONDITIONAL = re.compile(r"^<!-- if:assessment -->\n(.*?)(?:^<!-- else -->\n(.*?))?^<!-- end -->\n", re.S | re.M)
+CONDITIONAL = re.compile(r"^<!-- if:(assessment|roadmap) -->\n(.*?)(?:^<!-- else -->\n(.*?))?^<!-- end -->\n", re.S | re.M)
 ASSESSMENT_FOLDERS = ("assessment/", "codebase/")
 
 
@@ -75,14 +79,14 @@ def fill(text: str, values: dict[str, str]) -> str:
     return text
 
 
-def conditional(text: str, assessment: bool) -> str:
-    """Keep the ``if:assessment`` branch of each marked block, or its ``else`` branch (which may be absent)."""
-    return CONDITIONAL.sub(lambda m: m.group(1) if assessment else (m.group(2) or ""), text)
+def conditional(text: str, parts: dict[str, bool]) -> str:
+    """Keep the ``if:<part>`` branch of each marked block, or its ``else`` branch (which may be absent)."""
+    return CONDITIONAL.sub(lambda m: m.group(2) if parts[m.group(1)] else (m.group(3) or ""), text)
 
 
-def render(path: Path, values: dict[str, str], assessment: bool) -> str:
+def render(path: Path, values: dict[str, str], parts: dict[str, bool]) -> str:
     """A template file's text with its conditional blocks resolved and its placeholders filled."""
-    return fill(conditional(path.read_text(encoding="utf-8"), assessment), values)
+    return fill(conditional(path.read_text(encoding="utf-8"), parts), values)
 
 
 def write_new(path: Path, text: str, report: Report) -> None:
@@ -96,21 +100,23 @@ def write_new(path: Path, text: str, report: Report) -> None:
         path.write_text(text, encoding="utf-8", newline="\n")
 
 
-def scaffold_brain(brain: Path, values: dict[str, str], log_dir: str, dep_file: str, assessment: bool,
-                   report: Report) -> None:
+def scaffold_brain(brain: Path, values: dict[str, str], log_dir: str, dep_file: str,
+                   parts: dict[str, bool], report: Report) -> None:
     """Copy the brain templates into ``brain``, renaming the log folder and dependency file."""
     source = TEMPLATES / "brain"
     for path in sorted(source.rglob("*")):
         if not path.is_file():
             continue
         rel = path.relative_to(source).as_posix()
-        if not assessment and rel.startswith(ASSESSMENT_FOLDERS):
+        if not parts["assessment"] and rel.startswith(ASSESSMENT_FOLDERS):
+            continue
+        if not parts["roadmap"] and rel == ROADMAP_FILE:
             continue
         if rel.startswith("log/"):
             rel = log_dir + rel[len("log"):]
         if rel == "dependencies.md":
             rel = dep_file
-        write_new(brain / rel, render(path, values, assessment), report)
+        write_new(brain / rel, render(path, values, parts), report)
 
 
 def brain_json(args: argparse.Namespace, dep_file: str) -> str:
@@ -249,6 +255,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--dependencies-file", default="dependencies.md", help="dependency register file name")
     parser.add_argument("--no-assessment", action="store_true",
                         help="leave out assessment/ and codebase/: no inherited codebase to assess")
+    parser.add_argument("--with-roadmap", action="store_true",
+                        help="add roadmap.md: milestones and outcomes above the calendar")
     parser.add_argument("--with-app", action="store_true", help="copy the companion app to TARGET/app")
     parser.add_argument("--no-git", action="store_true", help="do not run git init")
     parser.add_argument("--in-existing-repo", action="store_true",
@@ -283,13 +291,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     }
     if args.product_repo == "—":
         values["PRODUCT_REPO"] = "location not recorded yet"
-    assessment = not args.no_assessment
+    parts = {"assessment": not args.no_assessment, "roadmap": args.with_roadmap}
     report = Report(args.dry_run)
     brain = target / "brain"
-    scaffold_brain(brain, values, args.log_dir, args.dependencies_file, assessment, report)
+    scaffold_brain(brain, values, args.log_dir, args.dependencies_file, parts, report)
     write_new(brain / "brain.json", brain_json(args, args.dependencies_file), report)
-    claude_md(target, render(TEMPLATES / "root" / "CLAUDE.md", values, assessment), args.update_block, report)
-    write_new(target / "README.md", render(TEMPLATES / "root" / "README.md", values, assessment), report)
+    claude_md(target, render(TEMPLATES / "root" / "CLAUDE.md", values, parts), args.update_block, report)
+    write_new(target / "README.md", render(TEMPLATES / "root" / "README.md", values, parts), report)
     warnings = gitignore(target, values, report)
     if args.with_app:
         copy_app(target, report)

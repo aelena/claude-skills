@@ -25,6 +25,7 @@ from parsers import (
     normalise_dependency, normalise_finding, normalise_question, parse_calendar, parse_decisions,
     parse_index, parse_item_file, safe_relative, split_sections,
 )
+from roadmap import CLOSED as ROADMAP_CLOSED, ROADMAP_FILE, STATES, analyse, normalise_milestone, normalise_outcome
 
 # ---------------------------------------------------------------- the brain
 
@@ -195,6 +196,14 @@ class Brain:
             return out
         return self._memo("f", build)
 
+    def has_roadmap(self) -> bool:
+        """The roadmap is optional: without the file the app does not mention it."""
+        return ROADMAP_FILE in self._paths()
+
+    def _outcomes(self) -> list[dict[str, Any]]:
+        return self._memo("rm", lambda: [normalise_outcome(i) for i in self._item_file(ROADMAP_FILE).items
+                                         if i.id.startswith("RM-")])
+
     def _calendar(self) -> dict[str, Any]:
         return self._memo("cal", lambda: parse_calendar(self.read("calendar.md")))
 
@@ -211,6 +220,9 @@ class Brain:
             for f in self._findings():
                 refs.setdefault(f["id"], {"kind": "finding", "title": f["title"], "status": f["severity"],
                                           "href": "#/assessment/" + f["id"]})
+            for o in self._outcomes():
+                refs.setdefault(o["id"], {"kind": "roadmap", "title": o["title"], "status": o["status"],
+                                          "href": "#/roadmap/" + o["id"]})
             return refs
         return self._memo("refs", build)
 
@@ -267,8 +279,9 @@ class Brain:
         with self._lock:
             self._fresh()
             c = self.config()
-            return {key: c[key] for key in ("title", "subtitle", "client", "dependencies_file",
-                                            "dependencies_label", "log_dir", "log_label", "people")}
+            return {**{key: c[key] for key in ("title", "subtitle", "client", "dependencies_file",
+                                               "dependencies_label", "log_dir", "log_label", "people")},
+                    "roadmap": self.has_roadmap()}
 
     def api_refs(self) -> dict[str, Any]:
         """Reference map for cross links plus the counts the sidebar shows."""
@@ -375,6 +388,8 @@ class Brain:
         """Attach status, title, link and "is this still blocking" to a chip."""
         out: dict[str, Any] = {**chip, "status": "", "title": "", "href": "", "blocking": False}
         kind, ref = chip["kind"], chip["ref"]
+        if kind in ("finding", "roadmap") and ref in self._refs():
+            kind = out["kind"] = self._refs()[ref]["kind"]  # a finding prefix may also be RM
         if kind == "text":
             out["blocking"] = True
         elif kind == "activity":
@@ -383,10 +398,10 @@ class Brain:
                        title=titles.get(number, ""),
                        href=f"#/calendar/{number}" if number in titles else "",
                        blocking=states.get(number) != "done")
-        elif kind in ("question", "dependency", "finding"):
+        elif kind in ("question", "dependency", "finding", "roadmap"):
             known = self._refs().get(ref)
             if known and known["kind"] == kind:
-                closed = QUESTION_CLOSED if kind == "question" else DEPENDENCY_CLOSED
+                closed = {"question": QUESTION_CLOSED, "roadmap": ROADMAP_CLOSED}.get(kind, DEPENDENCY_CLOSED)
                 out.update(status=known["status"], title=known["title"], href=known["href"],
                            blocking=kind != "finding" and known["status"] not in closed)
             else:
@@ -426,6 +441,46 @@ class Brain:
         with self._lock:
             self._fresh()
             return self._calendar_resolved()
+
+    def _roadmap(self) -> dict[str, Any]:
+        def build() -> dict[str, Any]:
+            parsed = self._item_file(ROADMAP_FILE)
+            acts = {a["number"]: a for s in self._calendar_resolved()["sections"] for a in s["activities"]}
+            milestones = sorted((normalise_milestone(i) for i in parsed.items if i.id.startswith("MS-")),
+                                key=lambda m: (m["date"] or "9999", m["id"]))
+            items = [{**o, "to_start": [self._chip(c, {}, {}) for c in o["to_start"]],
+                      "to_finish": [self._chip(c, {}, {}) for c in o["to_finish"]],
+                      "body_html": self._html(o["body"], ROADMAP_FILE)} for o in self._outcomes()]
+            result = analyse(items, milestones, acts)
+            for o in items:
+                o["activity_chips"] = [
+                    {"kind": "activity", "ref": str(n), "label": str(n), "text": "", "title": acts[n]["title"],
+                     "status": acts[n]["state"], "href": f"#/calendar/{n}"} for n in o["activities"] if n in acts]
+            return {"title": parsed.title or "Roadmap", "meta": parsed.meta, "path": ROADMAP_FILE,
+                    "states": STATES, "milestones": milestones, "items": items, **result,
+                    "notes": [{"group": g.title, "html": self._html(g.notes, ROADMAP_FILE)}
+                              for g in parsed.groups if g.notes.strip()]}
+        return self._memo("roadmap", build)
+
+    def api_roadmap(self) -> dict[str, Any]:
+        with self._lock:
+            self._fresh()
+            return self._roadmap()
+
+    def _roadmap_summary(self) -> Optional[dict[str, Any]]:
+        """The next unfinished milestone, what can move now and what holds the most."""
+        if not self.has_roadmap():
+            return None
+        data = self._roadmap()
+        slim = [{k: o[k] for k in ("id", "title", "state", "milestone", "unlocks")} for o in data["items"]]
+        for m in data["milestones"]:
+            mine = [o for o in slim if o["milestone"] == m["id"]]
+            if any(o["state"] not in ROADMAP_CLOSED for o in mine):
+                return {"milestone": {k: m[k] for k in ("id", "title", "date", "stated")},
+                        "done": sum(o["state"] == "done" for o in mine), "total": len(mine),
+                        "movable": [o for o in slim if o["state"] in ("in-progress", "ready")],
+                        "blockers": data["blockers"][:5], "problems": len(data["problems"])}
+        return None
 
     def _decisions(self) -> list[dict[str, Any]]:
         def build() -> list[dict[str, Any]]:
@@ -577,7 +632,7 @@ class Brain:
                      mark: re.Pattern) -> list[dict[str, Any]]:
         _, body, offset = split_front_matter(text) if rel.endswith(".md") else ({}, text, 0)
         toc = self._memo("toc:" + rel, lambda: Renderer().render(body).toc) if rel.endswith(".md") else []
-        is_items = rel in ("questions.md", self._dep_file()) or rel.lower().startswith("assessment/")
+        is_items = rel in ("questions.md", self._dep_file(), ROADMAP_FILE) or rel.lower().startswith("assessment/")
         refs = self._refs()
         hits: list[dict[str, Any]] = []
         heading: Optional[dict] = None
@@ -666,6 +721,7 @@ class Brain:
                     "done": sum(a["state"] == "done" for a in stage["activities"]) if stage else 0,
                     "total": len(stage["activities"]) if stage else 0,
                     "next": [a for a in stage["activities"] if a["state"] != "done"][:6] if stage else []},
+                "roadmap": self._roadmap_summary(),
                 "log": latest,
                 "decisions": self._decisions()[:5],
                 "recent": [{"path": f["path"], "modified": self._stamp(f["mtime"]),

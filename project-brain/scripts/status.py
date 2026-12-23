@@ -6,7 +6,8 @@ Usage:
 
 Shows questions by status and by person, high-priority questions not yet
 asked, dependencies at risk (late, unknown or not requested; soonest first),
-findings by severity, the current calendar stage with its next activities,
+findings by severity, the roadmap if there is one (next milestone, what can
+move, what holds the most), the current calendar stage with its next activities,
 and the latest log day. Read-only. BRAIN is found as in check.py.
 """
 
@@ -24,8 +25,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from brainlib import (  # noqa: E402
     utf8_output,
-    DEPENDENCY_STATUSES, QUESTION_STATUSES, SEVERITIES, Brain, BrainNotFound, activity_states, find_brain,
-    load_brain, norm, read_text,
+    DEPENDENCY_STATUSES, QUESTION_STATUSES, SEVERITIES, Brain, BrainNotFound, activity_states, computed_roadmap,
+    find_brain, load_brain, norm, read_text,
 )
 
 AT_RISK = ("late", "unknown", "not-requested")
@@ -55,6 +56,28 @@ def cut(text: str, width: int) -> str:
     """Shorten ``text`` to ``width`` characters with an ellipsis."""
     text = re.sub(r"[*_`]", "", text).strip()
     return text if len(text) <= width else text[: width - 1].rstrip() + "…"
+
+
+def roadmap_lines(brain: Brain) -> list[str]:
+    """One or two lines on the roadmap; none if the brain has no roadmap."""
+    data = computed_roadmap(brain)
+    if not data or not data["items"]:
+        return []
+    items = data["items"]
+    line = f"Roadmap: {sum(o['state'] == 'done' for o in items)}/{len(items)} outcomes done"
+    for m in data["milestones"]:
+        mine = [o for o in items if o["milestone"] == m["id"]]
+        if any(o["state"] not in ("done", "parked") for o in mine):
+            line += f" · next {cut(m['title'], 40)}, {m['stated'] or m['date'] or 'no date'}"
+            break
+    parts = []
+    movable = [o["id"] for o in items if o["state"] in ("in-progress", "ready")]
+    if movable:
+        parts.append("can move: " + ", ".join(movable[:5]))
+    if data["blockers"]:
+        parts.append("holds the most: " + ", ".join(
+            f"{cut(b['chip']['label'], 30)} ({b['reach']})" for b in data["blockers"][:3]))
+    return [line] + (["  " + " · ".join(parts)] if parts else [])
 
 
 def overview(brain: Brain) -> list[str]:
@@ -102,6 +125,7 @@ def overview(brain: Brain) -> list[str]:
             f"{s} {counts[s]}" for s in SEVERITIES if counts[s]))
     else:
         out.append("Findings: none yet")
+    out.extend(roadmap_lines(brain))
     states = activity_states(brain)
     if brain.activities:
         stage_acts: dict[Optional[int], list] = {}

@@ -64,7 +64,8 @@ class ServerTests(unittest.TestCase):
             self.assertGreater(len(body), 1000)
 
     def test_every_endpoint_answers(self) -> None:
-        for path in ("/api/version", "/api/config", "/api/refs", "/api/overview", "/api/calendar", "/api/questions",
+        for path in ("/api/version", "/api/config", "/api/refs", "/api/overview", "/api/roadmap", "/api/calendar",
+                     "/api/questions",
                      "/api/dependencies", "/api/assessment", "/api/assessment/report", "/api/decisions",
                      "/api/log", "/api/library", "/api/search?q=account"):
             with self.subTest(path=path):

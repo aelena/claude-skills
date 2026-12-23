@@ -30,7 +30,8 @@ DEPENDENCY_CLOSED = {"received", "not-needed"}
 TEXT_SUFFIXES = {".md", ".txt"}
 KNOWN_FIELDS = {"for", "status", "priority", "affects", "raised", "asked", "answer", "team", "needed",
                 "blocks", "last-checked", "fallback", "area", "severity", "confidence", "evidence",
-                "seen", "source"}
+                "seen", "source", "milestone", "kind", "delivers", "owner", "depends", "activities", "to-start",
+                "to-finish", "date", "stated-as"}
 
 ID_PATTERN = r"[A-Z]{1,6}-?\d{1,4}"
 ITEM_HEAD_RE = re.compile(r"^###\s+(" + ID_PATTERN + r")(?![\w-])\s*(?:[·•\-–—:.|]\s*)?(.*?)\s*#*\s*$")
@@ -341,6 +342,8 @@ def ref_kind(ref: str) -> str:
         return "question"
     if re.fullmatch(r"D\d+", ref):
         return "dependency"
+    if ref.startswith("RM-"):
+        return "roadmap"
     if "-" in ref:
         return "finding"
     return "other"

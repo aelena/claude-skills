@@ -417,7 +417,7 @@ class BrainPayloadTests(unittest.TestCase):
     def test_empty_or_missing_brain_does_not_crash(self) -> None:
         brain = Brain(FIXTURES / "does-not-exist")
         self.assertFalse(brain.api_version()["exists"])
-        for name in ("api_refs", "api_overview", "api_calendar", "api_questions", "api_dependencies",
+        for name in ("api_refs", "api_overview", "api_roadmap", "api_calendar", "api_questions", "api_dependencies",
                      "api_assessment", "api_assessment_report", "api_decisions", "api_log", "api_library",
                      "api_config"):
             with self.subTest(endpoint=name):

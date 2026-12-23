@@ -20,11 +20,15 @@ SKILL_DIR = Path(__file__).resolve().parent.parent
 TEMPLATES = SKILL_DIR / "templates"
 CONFIG_FILE = "brain.json"
 INDEX_FILE = "00_INDEX.md"
+ROADMAP_FILE = "roadmap.md"
 LOG_FALLBACKS = ("log", "bitacora")
 
 QUESTION_FIELDS = ["for", "status", "priority", "affects", "raised", "asked", "answer"]
 DEPENDENCY_FIELDS = ["team", "needed", "blocks", "status", "last-checked", "fallback"]
 FINDING_FIELDS = ["area", "severity", "confidence", "evidence", "seen", "source"]
+MILESTONE_FIELDS = ["date", "stated-as", "source"]
+OUTCOME_FIELDS = ["milestone", "status", "delivers", "owner", "depends", "activities", "to-start", "to-finish"]
+OUTCOME_KINDS = ["foundation", "build"]
 QUESTION_STATUSES = ["open", "ready", "asked", "answered", "dropped"]
 PRIORITIES = ["high", "normal", "low"]
 DEPENDENCY_STATUSES = ["unknown", "not-requested", "requested", "promised", "received", "late", "not-needed"]
@@ -351,6 +355,7 @@ class Brain:
     questions: Optional[ItemFile]
     dependencies: Optional[ItemFile]
     findings: list[ItemFile]
+    roadmap: Optional[ItemFile]
     activities: list[Activity]
     stages: list[tuple[Optional[int], str]]
 
@@ -360,7 +365,7 @@ class Brain:
 
     def all_items(self) -> list[Item]:
         out: list[Item] = []
-        for f in [self.questions, self.dependencies, *self.findings]:
+        for f in [self.questions, self.dependencies, *self.findings, self.roadmap]:
             if f is not None:
                 out.extend(f.items)
         return out
@@ -388,7 +393,23 @@ def load_brain(root: Path) -> Brain:
     cal = root / "calendar.md"
     acts, stages = parse_calendar(read_text(cal)) if cal.is_file() else ([], [])
     return Brain(root, config, error, item_file("questions.md"), item_file(str(config["dependencies_file"])),
-                 findings, acts, stages)
+                 findings, item_file(ROADMAP_FILE), acts, stages)
+
+
+def computed_roadmap(brain: Brain) -> Optional[dict[str, Any]]:
+    """States, blockers and disagreements of the roadmap, or None without one.
+
+    They are computed by the companion app's own code, so the scripts and the
+    app always say the same.
+    """
+    if brain.roadmap is None:
+        return None
+    app = str(SKILL_DIR / "app")
+    if app not in sys.path:
+        sys.path.append(app)
+    from brain import Brain as AppBrain  # type: ignore[import-not-found]
+
+    return AppBrain(brain.root).api_roadmap()
 
 
 def norm(value: str) -> str:

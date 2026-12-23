@@ -11,6 +11,7 @@ This is a fictional example. Acme, its fleet-telemetry platform and every person
 - [decisions.md](decisions.md): dated, append-only, with reasons.
 - [questions.md](questions.md): Q1 to Q6, routed to the Lead, the Sponsor, the Domain owner, Acme or Claude.
 - [dependencies.md](dependencies.md): D1 to D4, everything that must come from Acme, with fallbacks.
+- [roadmap.md](roadmap.md): 2 milestones and 8 outcomes above the calendar, with what each depends on and needs.
 - [calendar.md](calendar.md): activities 1 to 13 in four stages, with what each waits for.
 - [FORMAT.md](FORMAT.md): the fixed item formats.
 

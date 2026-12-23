@@ -1,6 +1,6 @@
 # Brain companion app
 
-A small local web app for reading a project brain beside a terminal. It shows the questions, the dependencies, the assessment findings, the calendar, the decisions, the daily log and every other Markdown file, with links between them.
+A small local web app for reading a project brain beside a terminal. It shows the questions, the dependencies, the assessment findings, the calendar, the roadmap if there is one, the decisions, the daily log and every other Markdown file, with links between them.
 
 It is read-only. The Markdown files are the single source of truth; the app has no database and never writes to the brain.
 
@@ -54,12 +54,14 @@ Every key is optional. Without the file, the title is the name of the folder tha
 7. **Log.** Days newest first. Prompts are shown as marked blocks, apart from the rest.
 8. **Library.** Every `.md` and `.txt` file as a tree, rendered when clicked, with front matter, last-modified time and a table of contents for long files.
 
+If the brain has a `roadmap.md`, a **Roadmap** view follows Today in the sidebar, and Today gets a card for it. Without the file neither appears. It shows outcomes by milestone, each with its state and what holds it, what holds the most, the longest chain, and any disagreement with the calendar, the questions or the dependencies. Filters for kind (if used), state and text; "Board" groups by state, "Dependency map" draws what each depends on.
+
 Also:
 
 - **Search** (the box in the sidebar): case-insensitive, every word must be on the same line; results link to the item or to the file and heading.
 - **Cross links.** `Q12`, `D4`, `REPO-03` and the like become links wherever they appear, when such an item exists. Relative Markdown links and bare `path/file.md` mentions become links into the Library when the file exists. Links that point outside the brain are shown dashed, not as links.
 - **URLs.** Every view and filter is in the address, for example `#/questions/Q5`, `#/questions?who=Sponsor&status=open`, `#/calendar/12`, `#/assessment?severity=critical`, `#/assessment/report`, `#/library/codebase/testing.md?h=summary`.
-- **Keyboard.** `/` focuses search. `g` then `t` Today, `c` Calendar, `q` Questions, `d` Dependencies, `a` Assessment, `e` Decisions, `j` Log, `l` Library. `?` shows the list.
+- **Keyboard.** `/` focuses search. `g` then `t` Today, `c` Calendar, `q` Questions, `d` Dependencies, `a` Assessment, `e` Decisions, `j` Log, `l` Library, `r` Roadmap (if there is one). `?` shows the list.
 - **Refresh.** The page asks `/api/version` every four seconds and reloads the current view in place when any brain file changed. Scroll position, open rows and filters are kept.
 - **Theme.** Follows the system; the button in the sidebar switches between auto, light and dark.
 
@@ -80,6 +82,7 @@ Known limits of the reference matching:
 
 - `Q1` to `Q4` are also calendar quarters. "Q4 results" links to question Q4 if it exists.
 - In "Waits for", a bare number is an activity. References are split at commas outside brackets. Anything that is not an ID or a number is shown as a text chip and counts as open.
+- A roadmap need written as text ("scores from the analyst") has no status anywhere and counts as open until it is taken off the line.
 - An activity counts as `done` only if its own text says "Done" at the start of a sentence; the format has no status field for activities.
 - "Needed" values are ordered by how soon they bite: now or kickoff, week N, month N, an ISO date, a month name (the next such month), then anything else.
 
@@ -89,6 +92,7 @@ Known limits of the reference matching:
 app/
   server.py        HTTP server and JSON API (127.0.0.1 only, GET and HEAD only)
   brain.py         Brain: reads the folder and brain.json, resolves references, builds each payload
+  roadmap.py       outcome states, blockers, longest chain, disagreements; also prints the roadmap in the terminal
   parsers.py       pure parsers: items, calendar, decisions, sections, path checks
   mdrender.py      Markdown to HTML renderer
   static/          index.html, app.js, app.css
@@ -96,7 +100,7 @@ app/
   run.cmd, run.sh
 ```
 
-API, all GET, all JSON: `/api/version`, `/api/config`, `/api/refs`, `/api/overview`, `/api/calendar`, `/api/questions`, `/api/dependencies`, `/api/assessment`, `/api/assessment/report`, `/api/decisions`, `/api/log`, `/api/library`, `/api/file?path=`, `/api/search?q=`.
+API, all GET, all JSON: `/api/version`, `/api/config`, `/api/refs`, `/api/overview`, `/api/roadmap`, `/api/calendar`, `/api/questions`, `/api/dependencies`, `/api/assessment`, `/api/assessment/report`, `/api/decisions`, `/api/log`, `/api/library`, `/api/file?path=`, `/api/search?q=`.
 
 ## Tests
 
@@ -106,7 +110,7 @@ From the skill folder (or the working folder, if the tests were copied there):
 python -m unittest discover -s app/tests
 ```
 
-They cover the parsers (items, findings, "Waits for" references, decisions, front matter, path traversal), the settings and the `bitacora/` fallback, the renderer (nested lists, tables, code fences holding Markdown, HTML escaping, link schemes) and the server end to end against `tests/fixtures/brain`. The browser side has no automated tests.
+They cover the parsers (items, findings, "Waits for" references, decisions, front matter, path traversal), the settings and the `bitacora/` fallback, the roadmap (states, and each disagreement provoked on purpose), the renderer (nested lists, tables, code fences holding Markdown, HTML escaping, link schemes) and the server end to end against `tests/fixtures/brain`. The browser side has no automated tests.
 
 ## Design decisions
 

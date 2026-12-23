@@ -173,7 +173,9 @@ class InitTests(TempDirTest):
         self.assertIn("0 error(s), 0 warning(s)", out)
 
 
-class CheckTests(TempDirTest):
+class ExampleBrainTest(TempDirTest):
+    """A private copy of the example brain to break on purpose."""
+
     def setUp(self) -> None:
         super().setUp()
         self.brain = self.tmp / "brain"
@@ -191,10 +193,12 @@ class CheckTests(TempDirTest):
         self.assertRegex(out, r"ERROR .*" + pattern)
         return out
 
+
+class CheckTests(ExampleBrainTest):
     def test_example_passes_cleanly(self) -> None:
         code, out = run(check, str(EXAMPLE), "--strict")
         self.assertEqual(code, 0, out)
-        self.assertIn("6 questions, 4 dependencies, 5 findings in 2 file(s), 13 activities", out)
+        self.assertIn("6 questions, 4 dependencies, 5 findings in 2 file(s), 8 outcomes, 13 activities", out)
 
     def test_impossible_date(self) -> None:
         self.edit("questions.md", "- raised: 2027-03-01", "- raised: 2027-13-01")
@@ -254,6 +258,71 @@ class CheckTests(TempDirTest):
         self.assertEqual(run(check, str(self.tmp / "nowhere"))[0], 2)
 
 
+class RoadmapTests(ExampleBrainTest):
+    """The optional roadmap: absent, scaffolded, and contradicting the rest of the brain."""
+
+    def remove_roadmap(self) -> None:
+        (self.brain / "roadmap.md").unlink()
+        self.edit("00_INDEX.md", "- [roadmap.md](roadmap.md)", "- a roadmap")
+
+    def test_a_brain_without_a_roadmap_is_complete(self) -> None:
+        self.remove_roadmap()
+        code, out = run(check, str(self.brain), "--strict")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("outcomes", out)
+        self.assertNotIn("Roadmap", run(status, str(self.brain))[1])
+
+    def test_kind_is_optional_but_checked(self) -> None:
+        path = self.brain / "roadmap.md"
+        text = path.read_text(encoding="utf-8")
+        path.write_text(re.sub(r"- kind: .*\n", "", text), encoding="utf-8")
+        self.assertEqual(run(check, str(self.brain), "--strict")[0], 0)
+        path.write_text(text.replace("- kind: build", "- kind: nice-to-have", 1), encoding="utf-8")
+        self.assert_error(r"RM-04: kind 'nice-to-have' is not one of")
+
+    def test_format_errors(self) -> None:
+        for old, new, expected in (
+                ("- status: in-progress", "- status: blocked", r"RM-01 has the unknown status"),
+                ("- status: in-progress", "- status:", r"RM-01: status is required"),
+                ("- date: 2027-03-31", "- date: 2027-02-31", r"MS-01: date '2027-02-31' is not a"),
+                ("- owner: Lead\n", "", r"RM-01: missing field\(s\): owner"),
+                ("### MS-02 ·", "### QA-02 ·", r"QA-02: the roadmap holds"),
+                ("### RM-08 ·", "### RM-07 ·", r"RM-07: duplicate ID")):
+            with self.subTest(new=new):
+                shutil.copy(EXAMPLE / "roadmap.md", self.brain / "roadmap.md")
+                self.edit("roadmap.md", old, new)
+                self.assert_error(expected)
+
+    def test_disagreements_with_the_calendar(self) -> None:
+        self.edit("roadmap.md", "- to-finish: Q4", "- to-finish: Q44")
+        out = self.assert_error(r"RM-05 needs Q44, which does not exist")
+        self.assertIn("Calendar 10 waits for Q4, which RM-05 does not list", out)
+        self.edit("roadmap.md", "- activities: 13", "- activities: —")
+        code, out = run(check, str(self.brain))
+        self.assertRegex(out, r"WARN\w* .*Calendar activity 13 is in no outcome")
+
+    def test_scaffold_with_a_roadmap(self) -> None:
+        for extra in ((), ("--no-assessment",)):
+            with self.subTest(extra=extra):
+                root = self.tmp / f"new{len(extra)}"
+                root.mkdir()
+                run(init, str(root), *InitTests.ARGS, *extra)
+                self.assertFalse((root / "brain" / "roadmap.md").exists())
+                self.assertNotIn("roadmap", (root / "brain" / "00_INDEX.md").read_text(encoding="utf-8"))
+                before = snapshot(root)
+                run(init, str(root), *InitTests.ARGS, *extra, "--with-roadmap")
+                after = snapshot(root)
+                self.assertEqual(set(after) - set(before), {"brain/roadmap.md"})
+                self.assertEqual({k: after[k] for k in before}, before)
+                fresh = self.tmp / f"fresh{len(extra)}"
+                fresh.mkdir()
+                run(init, str(fresh), *InitTests.ARGS, *extra, "--with-roadmap")
+                self.assertIn("(roadmap.md)", (fresh / "brain" / "00_INDEX.md").read_text(encoding="utf-8"))
+                code, out = run(check, str(fresh), "--strict")
+                self.assertEqual(code, 0, out)
+                self.assertIn("1 outcomes", out)
+
+
 class NewDayTests(TempDirTest):
     def setUp(self) -> None:
         super().setUp()
@@ -303,6 +372,8 @@ class StatusTests(unittest.TestCase):
         self.assertIn("High priority, not yet asked: Q1, Q5", out)
         self.assertRegex(out, r"At risk: D2 late")
         self.assertIn("Findings: 5 in 2 file(s) · high 2 · medium 2 · low 1", out)
+        self.assertIn("Roadmap: 0/8 outcomes done · next Staging open to Acme, Month 1", out)
+        self.assertIn("can move: RM-01, RM-04", out)
         self.assertIn("Calendar: Stage 0. Ground · 2/4 done", out)
         self.assertIn("Log: latest 2027-03-01", out)
 
@@ -323,6 +394,8 @@ class ConsistencyTests(unittest.TestCase):
         self.assertEqual(len(app.api_questions()["items"]), 6)
         self.assertEqual(len(app.api_dependencies()["items"]), 4)
         self.assertEqual(len(app.api_assessment()["items"]), 5)
+        roadmap = app.api_roadmap()
+        self.assertEqual((len(roadmap["items"]), roadmap["problems"]), (8, []))
         self.assertEqual(app.api_config()["people"], ["Lead", "Sponsor", "Domain owner", "Acme", "Claude"])
 
     def test_skill_front_matter(self) -> None:

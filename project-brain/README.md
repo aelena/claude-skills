@@ -14,6 +14,7 @@ Taking over a codebase for a client produces a lot of knowledge fast: what you a
 | "We're waiting on the client" | Work stops until it arrives | A dependency register where every item has a fallback |
 | A code review full of fixes | The argument about fixes starts before the problem is agreed | Assessment first, symptoms and diagnosis only; remedies later, when you ask |
 | A plan in hours | Wrong by Wednesday | Activities, order and what each waits for |
+| "What will be ready by the review, and what is holding it?" | A slide, out of date by the next answer | An optional roadmap of outcomes; what is ready, blocked or waiting is computed from the other files |
 | Chat history | Gone, or buried in a session picker | One log file per worked day with the directional prompts verbatim |
 
 Every tracked item has a fixed shape (`### ID · title`, then `- key: value` fields, then a body), so a script can check it and the app can count it, and every fact says where it came from, when, and whether it was verified, inferred or only reported.
@@ -38,7 +39,8 @@ It was built for taking over a codebase, but nothing else in it depends on that.
 | `/project-brain ask <person>`, "draft the questions for the sponsor" | A message with that person's open questions, for you to send; statuses change only when you confirm |
 | `/project-brain status`, "where are we on the project" | Questions by person and status, dependencies at risk, findings by severity, current calendar stage, latest log day, in 15 lines |
 | `/project-brain assess <area>`, "assess the testing" | Read-only review written as findings: symptom, diagnosis, why it matters |
-| `/project-brain check` | Validate every item file against the format; report, don't fix |
+| `/project-brain roadmap`, "draft a roadmap" | Milestones and outcomes above the calendar, in an optional `roadmap.md` |
+| `/project-brain check` | Validate every item file against the format, and the roadmap against the calendar; report, don't fix |
 | `/project-brain app` | Install or start the companion app |
 
 The scripts also run on their own:
@@ -46,6 +48,7 @@ The scripts also run on their own:
 ```bash
 python scripts/init.py ~/work/acme --project "Acme fleet-telemetry" --owner Lead --client Acme --with-app
 python scripts/init.py ~/work/billing --project "Billing rewrite" --client "Platform team" --no-assessment
+python scripts/init.py ~/work/acme --project "Acme fleet-telemetry" --with-roadmap   # later, adds roadmap.md only
 python scripts/new_day.py ~/work/acme --prompt "Today we focus on the CI history."
 python scripts/status.py ~/work/acme
 python scripts/check.py ~/work/acme        # exit 1 on errors; --strict fails on warnings too
@@ -69,6 +72,7 @@ python scripts/check.py ~/work/acme        # exit 1 on errors; --strict fails on
     questions.md               Q items: for, status, priority, affects, raised, asked, answer
     dependencies.md            D items: team, needed, blocks, status, last-checked, fallback
     calendar.md                stages, numbered activities, "Waits for: ..."
+    roadmap.md                 optional: milestones (MS) and outcomes (RM) above the calendar
     assessment/                findings by area: severity, confidence, evidence, seen, source
     codebase/                  read-only reviews, as written
     collaborators/             one file per close collaborator
@@ -80,7 +84,7 @@ python scripts/check.py ~/work/acme        # exit 1 on errors; --strict fails on
 
 ## The companion app
 
-`python app/server.py --open` serves a read-only view of the brain at http://127.0.0.1:8765/: a Today page, the calendar with each dependency resolved and coloured, questions grouped by person with "copy as message", dependencies, findings with filters and a printable report, decisions, the daily log, a library of every file and full-text search. Python standard library on the server, plain HTML and JavaScript in the browser, no build. See [`app/README.md`](app/README.md).
+`python app/server.py --open` serves a read-only view of the brain at http://127.0.0.1:8765/: a Today page, the calendar with each dependency resolved and coloured, the roadmap (if the brain has one) as a list, a board and a dependency map, questions grouped by person with "copy as message", dependencies, findings with filters and a printable report, decisions, the daily log, a library of every file and full-text search. Python standard library on the server, plain HTML and JavaScript in the browser, no build. See [`app/README.md`](app/README.md).
 
 ## With memoria
 
@@ -90,7 +94,7 @@ python scripts/check.py ~/work/acme        # exit 1 on errors; --strict fails on
 
 - `SKILL.md`: when Claude engages, the session start, the commands and the rules
 - `reference/FORMAT.md`: the item formats (copied into each brain)
-- `reference/playbook.md`: the first-day sequence, question batches, neutral findings, guiding a less experienced collaborator, synced folders
+- `reference/playbook.md`: the first-day sequence, question batches, neutral findings, the roadmap, guiding a less experienced collaborator, synced folders
 - `reference/review-prompts.md`: briefs for four parallel read-only codebase reviews
 - `templates/`: the brain skeleton, the day file, the root `CLAUDE.md` block, `README.md` and `.gitignore`
 - `examples/brain/`: worked example
@@ -105,6 +109,7 @@ Tests: `python -m unittest discover -s tests` and `python -m unittest discover -
 - **Keep the brain repository private.** An assessment names weaknesses with file and line.
 - **Synced folders.** In OneDrive and similar, git can fail when files under `.git` become online-only. On Windows, pin the repository with `attrib +P -U .git /S /D`. See the playbook.
 - **No secret values** in the brain. Name the variable and where it lives.
+- **Credit.** The roadmap takes its idea, not its code, from [dgdev25/roadmap](https://github.com/dgdev25/roadmap) (MIT).
 
 ## Part of claude-skills
 

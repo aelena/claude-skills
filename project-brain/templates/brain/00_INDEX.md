@@ -9,6 +9,9 @@ One line per node. Read this first, then only the nodes the task needs. Updated 
 - [decisions.md](decisions.md): dated, append-only, with the reason for each.
 - [questions.md](questions.md): open questions, each routed to who can answer it, with status and priority.
 - [{{DEPENDENCIES_FILE}}]({{DEPENDENCIES_FILE}}): everything that must come from {{CLIENT}} or a third party, with needed-by, what it blocks and our fallback.
+<!-- if:roadmap -->
+- [roadmap.md](roadmap.md): milestones and outcomes above the calendar, what each depends on and needs from others.
+<!-- end -->
 - [calendar.md](calendar.md): activities in order with what each waits for. Activities, not hours.
 - [FORMAT.md](FORMAT.md): the fixed item formats for questions, dependencies and findings.
 

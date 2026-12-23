@@ -50,6 +50,7 @@ def api_routes(brain: Brain) -> dict[str, Callable[[dict[str, str]], Any]]:
         "/api/config": lambda q: brain.api_config(),
         "/api/refs": lambda q: brain.api_refs(),
         "/api/overview": lambda q: brain.api_overview(),
+        "/api/roadmap": lambda q: brain.api_roadmap(),
         "/api/calendar": lambda q: brain.api_calendar(),
         "/api/questions": lambda q: brain.api_questions(),
         "/api/dependencies": lambda q: brain.api_dependencies(),

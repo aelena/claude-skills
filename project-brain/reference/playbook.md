@@ -48,6 +48,7 @@ The first day often takes two or three sessions. That is fine: everything after 
 - Start: index, latest log, the nodes the task needs. One line on where things stand.
 - Directional prompts go into the log verbatim. Decisions get a dated line with a reason. Unknowns become questions with an owner.
 - When an answer arrives, close the question in place, record the decision, and revisit the calendar activities that waited for it.
+- If there is a roadmap, look at it after each of these: an activity that finishes, an answer that arrives or an input that slips may start, finish or hold an outcome. `check` reports where the roadmap and the calendar disagree.
 - When a dependency slips, update `status` and `last-checked`, add a dated note to its body, and switch the blocked activities to the fallback.
 - End: Open at end of day, `check`, commit. Update memoria if used.
 
@@ -91,6 +92,26 @@ Often someone on the team is expert in the domain (a scientist, an analyst) and 
 - `Waits for:` lists activity numbers, `Q` and `D` IDs, finding IDs, or short text ("the user's go-ahead"). An activity is waiting while any of those is open.
 - Revise it after each round of answers. Note the revision in the front matter.
 - If several features need the same foundation, the foundation comes first and gets a test that would catch its regression.
+
+## The roadmap (optional)
+
+The calendar says what to do next. Once it passes about fifteen activities it stops answering what a sponsor asks: what will exist by when, and what is holding it. `roadmap.md` answers that, in outcomes above the calendar. Shape in `FORMAT.md`; add the file with `init --with-roadmap`, on a new or an existing brain.
+
+**When.** After the first calendar revision, when the work has a few milestones and more than one line of work. Not on the first day, and not for a brain with a dozen activities: the calendar is enough.
+
+**How.**
+
+1. Milestones first, from the documents. `date` is for sorting; `stated-as` keeps the source's own words, so "month 3" is not later quoted as the 31st. `source` says who set it. If nobody has, ask, and leave `date` as a dash.
+2. Outcomes, not tasks: something that is true at the end and was not before ("Users sign in with their own account"), with a **Done when** that someone else could check. Between five and thirty; if one takes a single activity it may be too small, if it takes ten it is probably two.
+3. Point each calendar activity at exactly one outcome. Do not copy its text: the calendar stays the only list of activities.
+4. For each open need, ask whether work can begin without it. If not, it goes in `to-start`; if the work can begin on a fallback and only the end depends on it, in `to-finish`. Most client inputs are `to-finish`, because each dependency has a fallback. A long `to-start` list usually means the fallbacks have not been thought through.
+5. `depends` only where one outcome really cannot be done before the other. An order that is only a preference belongs in the calendar.
+6. If the time is short or someone else will finish the work, mark `kind`: `foundation` for the thinnest version that runs end to end and that others stand on, `build` for what can be handed over or slip.
+7. Write only `planned`, `in-progress`, `done` or `parked`. Ready, blocked and waiting are computed from the other files, so they cannot go stale.
+
+**After every change** to the roadmap, the calendar, a question or a dependency, run `check`. It lists what contradicts what: an activity in no outcome or in two, an outcome marked done with activities open, a wait in the calendar that the outcome does not list, an outcome due before one it depends on. Fix the file that is wrong, which is not always the roadmap.
+
+**Reading it.** The useful line is what holds the most: the open question or input with the most outcomes behind it is the next thing to ask for. The longest chain counts steps, not days; do not present it as a duration.
 
 ## Context economy
 

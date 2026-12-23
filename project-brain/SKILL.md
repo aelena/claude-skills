@@ -1,12 +1,12 @@
 ---
 name: project-brain
-description: Sets up and maintains a project brain, a version-controlled folder of small linked Markdown nodes that holds the durable context of a multi-week engagement, separate from the product code. Tracks the mandate, people, decisions, questions routed to whoever can answer them, external dependencies with fallbacks, an assessment of the inherited codebase (symptoms and diagnosis, no remedies), a calendar of activities and dependencies, and a daily log of directional prompts. Scripts scaffold, validate and summarise it; an optional local app browses it. Use when the user says "set up a project brain", "start the log" or "start the bitácora", "what do we need from the client", "draft the questions for X", "where are we on the project", or when the folder holds brain/00_INDEX.md.
+description: Sets up and maintains a project brain, a version-controlled folder of small linked Markdown nodes that holds the durable context of a multi-week engagement, separate from the product code. Tracks the mandate, people, decisions, questions routed to whoever can answer them, external dependencies with fallbacks, an assessment of the inherited codebase (symptoms and diagnosis, no remedies), a calendar of activities and dependencies, an optional roadmap of outcomes, and a daily log of directional prompts. Scripts scaffold, validate and summarise it; an optional local app browses it. Use when the user says "set up a project brain", "start the log" or "start the bitácora", "what do we need from the client", "draft the questions for X", "where are we on the project", or when the folder holds brain/00_INDEX.md.
 argument-hint: "[init|day|ask <person>|status|assess <area>|check|app]"
 license: MIT
 compatibility: Any agent that can read and write files. The scripts and the companion app need Python 3.9 or later (standard library only) and git. Paths in the commands assume the skill is installed on disk, as in Claude Code.
 metadata:
   author: aelena
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # project-brain
@@ -45,6 +45,7 @@ In Claude Code the command is `/project-brain <command>`; elsewhere the user ask
 | `ask <person>` | "draft the questions for X", "what do we need from the client" | Draft the batch as a message; change nothing until the user says it was sent |
 | `status` | "where are we on the project" | `scripts/status.py`, then at most three lines of your own |
 | `assess <area>` | "assess the testing", "review the repo hygiene" | Read-only review, written as findings in the fixed format |
+| `roadmap` | "draft a roadmap", "what will be ready by the review" | Outcomes above the calendar, in `roadmap.md` (optional) |
 | `check` | "check the brain" | `scripts/check.py`; report, do not fix unasked |
 | `app` | "open the brain app" | Install or start the companion app |
 
@@ -52,7 +53,7 @@ In Claude Code the command is `/project-brain <command>`; elsewhere the user ask
 
 1. If `brain/00_INDEX.md` already exists, say so and stop; offer `check` instead.
 2. Ask in one message, and accept "skip" for any of them: the project name; how the user wants to be named in the brain (a name or a role such as "Lead"); their role and mandate in a sentence; who external dependencies come from (the client's name); the product repository's path or URL; whether there is existing code to assess; the people who will answer questions; whether to install the companion app. Look up whatever the folder already shows instead of asking.
-3. Run `python scripts/init.py <working-folder> --project ... --owner ... --role ... --client ... --product-repo ... --people "A,B,C" [--no-assessment] [--with-app]`. Pass `--no-assessment` when there is no inherited code to assess; running init again without it adds the two folders later. It creates the tree from `templates/`, writes `brain/brain.json`, appends the rules block to an existing `CLAUDE.md` inside the markers (never overwrites), writes the allow-list `.gitignore` and `README.md` if absent, and runs `git init`. It never commits or pushes. Show the user its notes (an existing `.gitignore`, a synced folder).
+3. Run `python scripts/init.py <working-folder> --project ... --owner ... --role ... --client ... --product-repo ... --people "A,B,C" [--no-assessment] [--with-roadmap] [--with-app]`. Pass `--no-assessment` when there is no inherited code to assess; running init again without it adds the two folders later. It creates the tree from `templates/`, writes `brain/brain.json`, appends the rules block to an existing `CLAUDE.md` inside the markers (never overwrites), writes the allow-list `.gitignore` and `README.md` if absent, and runs `git init`. It never commits or pushes. Show the user its notes (an existing `.gitignore`, a synced folder).
 4. The script refuses, writing nothing, a folder that is inside another git repository or that already tracks other files: that is the product repository, and the allow-list `.gitignore` would hide every new file in it. Tell the user and suggest a sibling folder; pass `--in-existing-repo` only if they insist. Likewise, if the product repository is cloned inside the working folder, stop and say so: the brain repository should not contain the product.
 5. Then follow the first-day sequence in `reference/playbook.md`, one step at a time, with the user.
 
@@ -77,13 +78,22 @@ Run `python scripts/status.py <folder>` and show its output. Add no more than th
 3. Write each finding with `**Symptom.**`, `**Diagnosis.**`, `**Why it matters.**`, a severity, a confidence (`verified`, `inferred`, `reported`) and evidence with paths and lines or commands. No remedies and no "should": remediation is a separate file, written only when the user asks.
 4. Update the counts table in `assessment/README.md` and the index line, then run `check`.
 
+### roadmap
+
+`brain/roadmap.md` is optional: milestones and outcomes above the calendar. Without it nothing else changes, so do not create it unasked; offer it when the calendar has outgrown a quick read (about fifteen activities, several milestones).
+
+1. If it is missing, run init again with `--with-roadmap` (it only adds what is missing), and add its line to `00_INDEX.md`. If the brain was set up with `--no-assessment`, pass that too.
+2. Draft it with the user from the calendar, the mandate and the dependency register, following "The roadmap" in `reference/playbook.md`. Milestone dates need a source; do not invent one.
+3. Write only `planned`, `in-progress`, `done` or `parked`. Ready, blocked and waiting are computed.
+4. After any change to it, the calendar, a question or a dependency, run `check`, which reports where they disagree. `python app/roadmap.py --brain <folder>/brain` in this skill's folder prints it.
+
 ### check
 
-Run `python scripts/check.py <folder>`. Exit code 1 means errors: missing fields, values outside their lists, impossible dates, duplicate IDs, references to items or activities that do not exist, headings that look like items but are not, broken links. Report them; fix them only if the user asks or you introduced them this session. Warnings (remedy language in a finding, a node missing from the index) are worth a sentence, not a detour. Run it before every commit of the brain.
+Run `python scripts/check.py <folder>`. Exit code 1 means errors: missing fields, values outside their lists, impossible dates, duplicate IDs, references to items or activities that do not exist, headings that look like items but are not, broken links. With a `roadmap.md`, also contradictions between it and the calendar. Report them; fix them only if the user asks or you introduced them this session. Warnings (remedy language in a finding, a node missing from the index) are worth a sentence, not a detour. Run it before every commit of the brain.
 
 ### app
 
-The companion app is a read-only local web view of the brain: questions by person with "copy as message", dependencies, findings with a printable report, the calendar with each "waits for" resolved, decisions, the daily log, a library and search. If `app/` is missing from the working folder, offer `init --with-app` (it copies only missing files). Start it with `python app/server.py --open` (default port 8765, `--port` to change, `--brain` to point elsewhere). It binds to 127.0.0.1 and never writes. Title and labels come from `brain/brain.json`. Details in `app/README.md`.
+The companion app is a read-only local web view of the brain: questions by person with "copy as message", dependencies, findings with a printable report, the calendar with each "waits for" resolved, the roadmap if there is one, decisions, the daily log, a library and search. If `app/` is missing from the working folder, offer `init --with-app` (it copies only missing files). Start it with `python app/server.py --open` (default port 8765, `--port` to change, `--brain` to point elsewhere). It binds to 127.0.0.1 and never writes. Title and labels come from `brain/brain.json`. Details in `app/README.md`.
 
 ## The rules
 
@@ -112,7 +122,7 @@ A working folder inside OneDrive, Dropbox or similar can turn files under `.git`
 ## Reference files
 
 - `reference/FORMAT.md`: the item formats; copied into every brain as `brain/FORMAT.md`
-- `reference/playbook.md`: running a multi-week engagement with the brain: the first-day sequence, question batches, working with a less experienced collaborator, writing findings neutrally, synced folders
+- `reference/playbook.md`: running a multi-week engagement with the brain: the first-day sequence, question batches, working with a less experienced collaborator, writing findings neutrally, the roadmap, synced folders
 - `reference/review-prompts.md`: briefs for the parallel read-only codebase reviews
 - `templates/`: the brain skeleton, the day file, and the root `CLAUDE.md` block, `README.md` and `.gitignore`
 - `examples/brain/`: a small, complete, fictional brain that passes `check`; read it to see the expected density

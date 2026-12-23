@@ -1,6 +1,6 @@
 # Brain formats
 
-The Markdown files are the single source of truth. Three kinds of file hold lists of tracked items (questions, dependencies, assessment findings), and each item has a fixed shape so that people, Claude, `scripts/check.py` and the companion app all read it the same way. Everything else is ordinary Markdown with a small front-matter block.
+The Markdown files are the single source of truth. Four kinds of file hold lists of tracked items (questions, dependencies, assessment findings and, if there is one, the roadmap), and each item has a fixed shape so that people, Claude, `scripts/check.py` and the companion app all read it the same way. Everything else is ordinary Markdown with a small front-matter block.
 
 ## Items: the general rules
 
@@ -13,7 +13,7 @@ Body in ordinary Markdown.
 ```
 
 - An item starts with a level-3 heading: `### <ID> · <short title>`. The separator is a middle dot with one space either side.
-- Directly under the heading comes the field list, one `- key: value` per line, keys in lower case, in the order shown below. Every field is present. An unknown or empty value is written `—` (em dash), never left blank.
+- Directly under the heading comes the field list, one `- key: value` per line, keys in lower case, in the order shown below. Every field is present unless marked optional. An unknown or empty value is written `—` (em dash), never left blank.
 - After one blank line comes the body.
 - IDs are never reused or renumbered. A closed item keeps its place and changes `status`. A number that was skipped stays skipped; say so in the file's introduction.
 - Level-2 headings (`## ...`) group items and are free text. Text that is not an item is allowed between them.
@@ -98,6 +98,51 @@ The assessment describes where the project stands: symptoms and diagnosis only. 
 - `seen`: the date the evidence was read.
 - `source`: the review file the finding came from, or `—`.
 - Body: the three bold labels `**Symptom.**`, `**Diagnosis.**`, `**Why it matters.**`, each a paragraph, in that order.
+
+## Roadmap (`roadmap.md`, optional)
+
+Milestones and outcomes above the calendar. The calendar stays the only list of activities; an outcome points at the ones that deliver it. A brain without this file is complete.
+
+```
+### MS-01 · Pilot open to users
+- date: 2027-05-31
+- stated-as: End of month 3
+- source: project plan, section 5
+
+### RM-02 · The test suite runs on any machine
+- kind: foundation
+- milestone: MS-01
+- status: planned
+- delivers: W2
+- owner: Lead
+- depends: RM-01
+- activities: 5, 7
+- to-start: permission to work in the clone
+- to-finish: Q5
+
+**Done when.** One or two sentences that can be checked.
+```
+
+Milestones (`MS-01`, `MS-02`, ...):
+
+- `date`: for sorting. `—` until one is set.
+- `stated-as`: what the source really says ("End of month 3"), so an approximate date is not read as a firm one.
+- `source`: who set it and where, or the document and section.
+
+Outcomes (`RM-01`, `RM-02`, ...):
+
+- `kind`: optional. `foundation` (the thinnest version that runs end to end; others stand on it) or `build` (can be handed over or slip).
+- `milestone`: one `MS` ID.
+- `status`: `planned`, `in-progress`, `done`, `parked`. Never write "blocked", "ready" or "waiting": they are computed.
+- `delivers`: work-package codes from `mandate.md`.
+- `owner`: who answers for it.
+- `depends`: outcomes that must be done first.
+- `activities`: calendar numbers. Every calendar activity belongs to exactly one outcome.
+- `to-start`: without it work cannot begin, so the outcome is blocked while it is open.
+- `to-finish`: work can begin, usually on a fallback, but not end.
+- `to-start` and `to-finish` take `Q` and `D` IDs, whose status is read from their own files, or short text, which counts as open until it is taken off the line.
+
+An outcome that is `planned` is **blocked** while something in `to-start` is open, **waiting** while an outcome it depends on is not done, and **ready** otherwise. `scripts/check.py` reports every place where the roadmap contradicts the calendar, the questions or the dependencies. `RM` and `MS` are reserved: do not use them as finding prefixes.
 
 ## Other files
 

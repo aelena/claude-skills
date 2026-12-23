@@ -13,7 +13,9 @@ Errors are deviations a tool or a reader would trip on: a missing field, a
 value outside its list, a duplicate ID, a reference to an item or activity
 that does not exist, a heading that looks like an item but is not one, a
 broken link inside the brain. Warnings are style: remedy language in a
-finding, a node missing from the index, an unfilled placeholder.
+finding, a node missing from the index, an unfilled placeholder. If the brain
+has a ``roadmap.md``, it is also compared with the calendar, the questions and
+the dependencies; a brain without one is complete as it is.
 """
 
 from __future__ import annotations
@@ -31,9 +33,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from brainlib import (  # noqa: E402
     utf8_output,
     CONFIDENCES, CONFIG_KEYS, DEPENDENCY_FIELDS, DEPENDENCY_STATUSES, FINDING_FIELDS, INDEX_FILE, LINK,
-    PLACEHOLDER, PRIORITIES, QUESTION_FIELDS, QUESTION_STATUSES, SEVERITIES, UNKNOWN, Brain, BrainNotFound,
-    Item, ItemFile, find_brain, is_date, load_brain, norm, parse_decisions, read_text, references, split_front_matter,
-    strip_fences,
+    MILESTONE_FIELDS, OUTCOME_FIELDS, OUTCOME_KINDS, PLACEHOLDER, PRIORITIES, QUESTION_FIELDS, QUESTION_STATUSES,
+    SEVERITIES, UNKNOWN, Brain, BrainNotFound, Item, ItemFile, computed_roadmap, find_brain,
+    is_date, load_brain, norm, parse_decisions, read_text, references, split_front_matter, strip_fences,
 )
 
 REMEDY_WORDS = re.compile(r"\b(should|recommend(?:ed|s|ation)?|we propose|must be (?:fixed|changed|replaced)"
@@ -70,7 +72,7 @@ class Checker:
 
     # ------------------------------------------------------------ generic item checks
 
-    def check_shape(self, f: ItemFile, item: Item, fields: list[str]) -> None:
+    def check_shape(self, f: ItemFile, item: Item, fields: list[str], optional: tuple[str, ...] = ()) -> None:
         where = f"{item.id}:"
         if not item.strict_heading:
             self.error(f.path, item.line, f"{where} heading must be '### {item.id} · <title>' "
@@ -80,7 +82,7 @@ class Checker:
         missing = [k for k in fields if k not in item.fields]
         if missing:
             self.error(f.path, item.line, f"{where} missing field(s): {', '.join(missing)}")
-        extra = [k for k in item.order if k not in fields]
+        extra = [k for k in item.order if k not in fields and k not in optional]
         if extra:
             self.warn(f.path, item.line, f"{where} unknown field(s): {', '.join(extra)}")
         present = [k for k in item.order if k in fields]
@@ -183,6 +185,34 @@ class Checker:
                 if m:
                     self.warn(f.path, item.line, f"{item.id}: remedy language ('{m.group(0)}'); "
                                                  "the assessment holds symptoms and diagnosis only")
+
+    def roadmap(self) -> None:
+        f = self.brain.roadmap
+        if f is None:
+            return
+        self.bad_headings(f)
+        reserved = {i.id.split("-")[0] for g in self.brain.findings for i in g.items} & {"RM", "MS"}
+        if reserved:
+            self.warn(f.path, 0, f"finding prefix {', '.join(sorted(reserved))} is also used by the roadmap")
+        for item in f.items:
+            if re.fullmatch(r"MS-\d+", item.id):
+                self.check_shape(f, item, MILESTONE_FIELDS)
+                self.check_date(f, item, "date")
+                if "source" in item.fields and not item.value("source"):
+                    self.warn(f.path, item.line, f"{item.id}: no source; say who set this milestone, and when")
+            elif re.fullmatch(r"RM-\d+", item.id):
+                self.check_shape(f, item, OUTCOME_FIELDS, optional=("kind",))
+                if "status" in item.fields and not item.value("status"):
+                    self.error(f.path, item.line, f"{item.id}: status is required")
+                if item.value("kind"):
+                    self.check_enum(f, item, "kind", OUTCOME_KINDS)
+                if "**Done when.**" not in item.body:
+                    self.warn(f.path, item.line, f"{item.id}: body lacks **Done when.**")
+            else:
+                self.error(f.path, item.line, f"{item.id}: the roadmap holds MS-NN milestones and RM-NN outcomes")
+        lines = {item.id: item.line for item in f.items}
+        for p in (computed_roadmap(self.brain) or {}).get("problems", []):
+            self.problems.append(Problem(p["level"], f.path, lines.get(p["id"], 0), p["text"]))
 
     def duplicates(self) -> None:
         seen: dict[str, Item] = {}
@@ -317,8 +347,8 @@ class Checker:
                 self.warn(rel, 0, f"not mentioned in {INDEX_FILE}")
 
     def run(self) -> list[Problem]:
-        for step in (self.config, self.questions, self.dependencies, self.findings, self.duplicates,
-                     self.calendar, self.references, self.decisions, self.log, self.files):
+        for step in (self.config, self.questions, self.dependencies, self.findings, self.roadmap,
+                     self.duplicates, self.calendar, self.references, self.decisions, self.log, self.files):
             step()
         return self.problems
 
@@ -351,7 +381,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     q = len(brain.questions.items) if brain.questions else 0
     d = len(brain.dependencies.items) if brain.dependencies else 0
     f = sum(len(x.items) for x in brain.findings)
+    r = sum(i.id.startswith("RM-") for i in brain.roadmap.items) if brain.roadmap else 0
     print(f"{q} questions, {d} dependencies, {f} findings in {len(brain.findings)} file(s), "
+          f"{f'{r} outcomes, ' if brain.roadmap else ''}"
           f"{len(brain.activities)} activities, {len(brain.log_days())} log day(s). "
           f"{len(errors)} error(s), {len(warnings)} warning(s).")
     if errors or (args.strict and warnings):
