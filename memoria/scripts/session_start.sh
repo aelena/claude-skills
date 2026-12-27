@@ -127,7 +127,7 @@ fi
 # Claude Code replaces hook output over 10,000 characters with a 2,000-character
 # preview, so stay under that: the whole file if it fits, else an excerpt.
 header="[memoria] Project memory from $file (session $session_id, source ${source_kind:-startup}).
-Read it before answering. In your first reply give the user a one-line 'where we left off' (last Done item, top Next item, any open question). If an 'Unlogged sessions' section exists, fold it into Done and delete it. Keep this file current per the memoria skill; never write secret values into it."
+Read it before answering. In your first reply give the user a one-line 'where we left off' (last Done item, top Next item, any open question). If an 'Unlogged sessions' section exists, fold it into Done and delete it. Before saying something was never discussed, decided or done, check the whole file, git and past sessions. Keep this file current per the memoria skill; never write secret values into it."
 [ -n "$git_note" ] && header="$header
 $git_note"
 [ -n "$block_note" ] && header="$header

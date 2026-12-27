@@ -22,6 +22,8 @@ _Commands that actually work, ports, env vars (names and where they live, never 
 
 ## Decisions
 
+_Newest first: date, `session`, what and why. A changed decision stays, marked `[replaced <date>]`, at the end._
+
 ## Open questions
 
 ## Next

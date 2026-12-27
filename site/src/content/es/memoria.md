@@ -19,6 +19,8 @@ Esta skill convierte eso en algo que ocurre sin pedirlo, y arregla lo que fallab
 | El id para retomar era el que alguien se acordó de pegar, casi siempre antiguo | El hook de `SessionStart` escribe el id actual y la carpeta donde empezó la sesión, y conserva hasta cinco anteriores que aún se puedan retomar |
 | Claude solo leía el fichero si se lo decías | El hook lo carga en el contexto al arrancar, al retomar, tras un `/clear` y tras una compactación |
 | Una sesión que terminaba de golpe no dejaba rastro | El hook de `SessionEnd` añade sus commits en «Unlogged sessions» para que la siguiente los incorpore |
+| Una decisión que cambiaba se sobrescribía y se perdía su motivo | Cada decisión lleva su fecha y su sesión; la que se sustituye se queda, marcada y con su motivo |
+| Claude decía «eso nunca lo hablamos» de memoria | Antes mira el fichero, git y las sesiones anteriores, y dice dónde ha buscado |
 | En cada repo había que añadir a mano la línea de `.git/info/exclude` | Se añade sola, y avisa si el fichero llega a estar versionado |
 | El fichero crecía sin límite | A partir de unos 9 KB el hook carga un extracto, con las secciones más útiles primero, e indica lo que ha dejado fuera; `/memoria prune` recorta el fichero |
 
@@ -56,7 +58,7 @@ Siete secciones, cada una con una función. El bloque de arriba es del hook; el 
 ## Repo             remoto, rama, rarezas del historial, avisos
 ## Running it       comandos, puertos, nombres de variables (nunca valores)
 ## Done             con fecha y hash de commit
-## Decisions        con su motivo
+## Decisions        fecha, sesión y motivo; las sustituidas se quedan
 ## Open questions
 ## Next             numerado, cada punto abarcable de una sentada
 ```

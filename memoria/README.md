@@ -17,6 +17,8 @@ So I kept telling Claude, in project after project: *keep an untracked `_memoria
 | The resume id was whatever someone remembered to paste, often stale | The SessionStart hook writes the current id and the folder it was started in, and keeps up to five earlier ones that can still be resumed |
 | Claude only read the file if told to | The hook injects it into context at startup, resume, `/clear` and after compaction |
 | A session that ended abruptly left no trace | The SessionEnd hook appends its commits under "Unlogged sessions" for the next one to fold in |
+| A decision that changed was overwritten, and its reason lost | Decisions carry their date and session; a replaced one stays, marked, with its reason |
+| Claude said "we never discussed that" from memory | It checks the file, git and past sessions first, and says where it looked |
 | Each repo needed the `.git/info/exclude` line added by hand | Added automatically; warns if the file is ever tracked |
 | The file grew without bound | Past about 9 KB the hook loads an excerpt, most useful sections first, and says what it left out; `/memoria prune` trims the file |
 
@@ -51,7 +53,7 @@ Mostly you don't. Open a session in a repo with a `_memoria.md` and the first re
 ## Repo             remote, branch, history quirks, warnings
 ## Running it       commands, ports, env var names (never values), known breakages
 ## Done             dated, with commit hashes
-## Decisions        with the reason
+## Decisions        date, session and reason; replaced ones stay, marked
 ## Open questions
 ## Next             numbered, each doable in a sitting
 ```

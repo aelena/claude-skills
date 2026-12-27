@@ -43,9 +43,11 @@ Nothing in flight; everything committed and pushed (last: `c4098d2` AI triage).
 
 ## Decisions
 
-- Mock LinkedIn/YouTube data stays until a client asks (cost); tag mock rows as demo before any client-facing report
-- Never build scrapers for LinkedIn or Reddit (ToS)
-- Azure DevOps pipelines: leave for now, convert or delete later
+- 2026-10-14 `7f3c2a91`: job runner on Postgres, not Redis: one less service to run and back up (user). Replaces 2026-10-13
+- 2026-10-14 `7f3c2a91`: mock LinkedIn/YouTube data stays until a client asks (cost); tag mock rows as demo before any client-facing report
+- 2026-10-13 `0c4e9a12`: never build scrapers for LinkedIn or Reddit (ToS)
+- 2026-10-13 `0c4e9a12`: Azure DevOps pipelines: leave for now, convert or delete later
+- 2026-10-13 `0c4e9a12` [replaced 2026-10-14]: job runner on Redis, because the team already knows it
 
 ## Open questions
 

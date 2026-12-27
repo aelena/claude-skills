@@ -144,6 +144,12 @@ Built by [Antonio Elena](https://aelena.com). Advisory work at [sig-intent.com](
 
 ## Changelog
 
+### 2026-12-27: `memoria` 1.1.2, decisions with a history
+
+- **Decisions carry their date and session id**, so a later session can go back to the conversation behind them.
+- **Changed decisions are kept.** The new one goes on top and says what it replaces; the old one stays, marked `[replaced <date>]`, because its reason answers "why did we stop doing that?".
+- **Claude checks before it claims.** Before saying something was never discussed or is still pending, it looks in the whole file, git and past sessions, and says where it looked.
+
 ### 2026-12-27: `memoria` 1.1.1, a Resume block you can trust
 
 - **Dead sessions are dropped.** Claude Code deletes transcripts after 30 days by default, and the list of earlier sessions kept ids that could no longer be resumed.

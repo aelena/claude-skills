@@ -6,7 +6,7 @@ license: MIT
 compatibility: Any agent that can read and write files in a git project. The automatic loading and session-id stamping need Claude Code hooks, bash and a local install.
 metadata:
   author: aelena
-  version: "1.1.1"
+  version: "1.1.2"
 ---
 
 # memoria
@@ -49,13 +49,31 @@ Edit the file in place; do not rewrite it from scratch. In order:
 
 1. **Now**: replace with the current state: branch, the half-finished change, the file and function you were in, whether tests pass. Empty it if nothing is in flight.
 2. **Done**: add a dated heading (`### 2026-10-16`) or extend today's. One bullet per thing that shipped, with the commit short hash. Past tense and specific: "SerpAPI quota errors surface as 502", not "improved error handling".
-3. **Decisions**: anything decided, deferred, frozen or rejected, with the reason, in the user's words where possible. A decision without a reason gets argued again. Newest first, because an excerpt keeps the top of the section.
+3. **Decisions**: anything decided, deferred, frozen or rejected, with the reason, in the user's words where possible. A decision without a reason gets argued again. Newest first, because an excerpt keeps the top of the section. Follow the format in "Decisions" below.
 4. **Open questions**: what is waiting on the user or on the world. Remove those answered this session and move the answers to Decisions.
 5. **Next**: numbered, imperative, each doable in a sitting. Reorder as needed; delete what is done, since it is now in Done.
 6. **Running it**: add any command, port, env var name or quirk learned the hard way this session. This is where a future session saves the most time.
 7. **Unlogged sessions**: if the section exists, fold its commits into Done and delete it.
 
 Then tell the user in one line that memoria is updated. Save without being asked when a session is clearly ending ("that's it for today", a break) and after any milestone the user would hate to reconstruct.
+
+## Decisions
+
+One bullet each, starting with the date and the first eight characters of the session id (from the `[memoria]` header; leave the id out if you do not have it):
+
+```
+- 2026-10-14 `7f3c2a91`: job runner on Postgres, not Redis: one less service to run. Replaces 2026-10-13.
+- 2026-10-13 `0c4e9a12` [replaced 2026-10-14]: job runner on Redis, because the team knows it.
+```
+
+- **Date and session** say when it was decided and which conversation to check if the wording is in doubt.
+- **Never rewrite or delete a decision that changed.** Add the new one at the top with what it replaces, mark the old one `[replaced <date>]`, and move it to the end of the section. The old reason answers "why did we stop doing X?".
+- **Say whose it was** when it matters: "(user)", or "(Claude's call)" for something the user has not confirmed.
+- Leave older undated entries as they are. Add a date only if you can establish it; never guess one.
+
+## Check before you claim
+
+This file is a summary, and it goes stale. Before telling the user that something was never discussed, was not decided, was dropped or is still pending, look: search all of `_memoria.md` (not only the excerpt), then `git log`, the file or system in question, and past transcripts if the agent keeps them (Claude Code: `~/.claude/projects/`, one folder per project). If nothing turns up, say where you looked and leave it at "I found no record of it". When the file turns out to be wrong, correct it and say so.
 
 ## What goes in
 
@@ -72,7 +90,7 @@ A file read every session has to earn every line. Claude Code accepts 10,000 cha
 - Collapse Done entries older than two weeks into one line per period ("2026-09: auth rebuilt, deps modernised").
 - Move stable facts out of Done into Running it or Repo.
 - Delete answered questions and finished Next items.
-- Keep Decisions; they age best.
+- Keep Decisions, replaced ones included; they age best. If the section gets long, shorten the replaced ones to one line with their reason.
 
 ## Installing the hooks (Claude Code, optional)
 
