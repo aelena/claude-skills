@@ -123,6 +123,14 @@ else
   block_note="This file has no managed Resume block. Migrate it now: replace any hand-written Resume section with the two marker lines from the memoria template (see the memoria skill); the hook fills them next session."
 fi
 
+# --- secrets ------------------------------------------------------------------
+secret_note=""
+secret_at="$(secret_lines "$file")"
+[ -n "$secret_at" ] && secret_note="WARNING: possible secret in $MEMORIA_NAME, line(s) $secret_at. Tell the user, without repeating the value: replace it with the variable's name and where it lives, and rotate it if it is real."
+
+compact_note=""
+[ "$source_kind" = "compact" ] && compact_note="This conversation was just compacted. If its summary holds decisions, open questions or next steps that are missing from the file, save them now."
+
 # --- inject ------------------------------------------------------------------
 # Claude Code replaces hook output over 10,000 characters with a 2,000-character
 # preview, so stay under that: the whole file if it fits, else an excerpt.
@@ -132,6 +140,10 @@ Read it before answering. In your first reply give the user a one-line 'where we
 $git_note"
 [ -n "$block_note" ] && header="$header
 $block_note"
+[ -n "$secret_note" ] && header="$header
+$secret_note"
+[ -n "$compact_note" ] && header="$header
+$compact_note"
 
 size="$(wc -c < "$file" | tr -d ' ')"
 used="$(printf '%s' "$header" | wc -c | tr -d ' ')"

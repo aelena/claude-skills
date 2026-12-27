@@ -94,11 +94,11 @@ Questions, dependencies and findings have a fixed shape, so four standard-librar
 [More about `project-brain`](https://aelena.com/claude-skills/skills/project-brain/)
 
 ### [`memoria`](memoria/)
-Gives every project a working memory between sessions: a local, never-committed `_memoria.md` with how to resume, what is half-done, what was decided and why, open questions, and what comes next. A `SessionStart` hook loads it into context and stamps the current session id, so `claude --resume <id>` is always the right one; a `SessionEnd` hook logs any session that changed things without updating it.
+Gives every project a working memory between sessions: a local, never-committed `_memoria.md` with how to resume, what is half-done, what was decided and why, open questions, and what comes next. A `SessionStart` hook loads it into context and stamps the current session id, so `claude --resume <id>` is always the right one; a `SessionEnd` hook logs any session that changed things without updating it. `/memoria recall` searches past sessions for what was actually said.
 
 It exists because I kept typing the same instruction into every project. CLAUDE.md holds facts that stay true for months and `--resume` holds a transcript behind an id nobody remembers; neither says where we left off.
 
-**Try:** `/memoria init`, `/memoria save`, "where did we leave off"
+**Try:** `/memoria init`, `/memoria save`, `/memoria recall <text>`, "where did we leave off"
 
 [More about `memoria`](https://aelena.com/claude-skills/skills/memoria/)
 
@@ -143,6 +143,12 @@ Two things I would pass on. Put the trigger phrases in the `description` frontma
 Built by [Antonio Elena](https://aelena.com). Advisory work at [sig-intent.com](https://sig-intent.com).
 
 ## Changelog
+
+### 2026-12-27: `memoria` 1.1.3, recall, secret warnings and safer compaction
+
+- **`/memoria recall <text>`** searches the project's past Claude Code sessions and prints dated passages with their session id, masking recognised credentials. It needs Node, and reaches as far back as Claude Code keeps transcripts (30 days by default).
+- **A secret warning at session start** gives the line numbers in `_memoria.md` that look like a key, a token or a URL with a password, never the value. Logins for a database on your own machine are ignored.
+- **A new `PreCompact` hook** asks the compaction summary to keep decisions, questions and next steps not yet saved. To use it, add its entry from [`memoria/example-settings.json`](memoria/example-settings.json) to your settings.
 
 ### 2026-12-27: `memoria` 1.1.2, decisions with a history
 

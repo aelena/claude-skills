@@ -21,6 +21,9 @@ This skill turns that into something that happens without asking, and fixes the 
 | A session that ended abruptly left no trace | The `SessionEnd` hook appends its commits under "Unlogged sessions" for the next one to fold in |
 | A decision that changed was overwritten, and its reason lost | Decisions carry their date and session; a replaced one stays, marked, with its reason |
 | Claude said "we never discussed that" from memory | It checks the file, git and past sessions first, and says where it looked |
+| What was said, beyond the summary, was buried in transcripts | `/memoria recall <text>` searches this project's past sessions |
+| Compacting a long session dropped unsaved decisions | The PreCompact hook asks the summary to keep them, and they are saved right after |
+| A pasted key could sit in the file unnoticed | The SessionStart hook warns by line number, without repeating the value |
 | Each repo needed the `.git/info/exclude` line added by hand | Added automatically, with a warning if the file is ever tracked |
 | The file grew without bound | Past about 9 KB the hook loads an excerpt, most useful sections first, and says what it left out; `/memoria prune` trims the file |
 
@@ -43,6 +46,7 @@ In a repo without one, Claude offers once to start it. It never creates the file
 | `/memoria init` | Create `_memoria.md` from the template and fill in what can be established |
 | `/memoria save`, "update memoria", "save where we are" | Update Now, Done, Decisions, Open questions, Next and Running it |
 | `/memoria`, "where did we leave off" | A five-line summary |
+| `/memoria recall <text>`, "why did we decide X" | Search this project's past sessions and print dated passages |
 | `/memoria prune` | Collapse old Done entries and drop answered questions |
 
 ## The file
@@ -70,7 +74,7 @@ The repository has a [full worked example](https://github.com/aelena/claude-skil
 2. Merge the hook block from [`example-settings.json`](https://github.com/aelena/claude-skills/blob/main/memoria/example-settings.json) into `~/.claude/settings.json`. Merge it; other hooks can sit alongside.
 3. Restart Claude Code.
 
-It needs `bash` and `git`, and Git Bash on Windows is enough. There is no `jq` and no network access.
+It needs `bash` and `git`, and Git Bash on Windows is enough. There is no `jq` and no network access. `/memoria recall` also needs Node, and reaches as far back as Claude Code keeps transcripts: 30 days by default.
 
 The hooks are optional. Without them the skill still works in any agent: reading the file at the start of a session and saving it at the end are written out as plain steps. What you lose is the automatic part.
 

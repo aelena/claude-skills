@@ -21,6 +21,9 @@ Esta skill convierte eso en algo que ocurre sin pedirlo, y arregla lo que fallab
 | Una sesión que terminaba de golpe no dejaba rastro | El hook de `SessionEnd` añade sus commits en «Unlogged sessions» para que la siguiente los incorpore |
 | Una decisión que cambiaba se sobrescribía y se perdía su motivo | Cada decisión lleva su fecha y su sesión; la que se sustituye se queda, marcada y con su motivo |
 | Claude decía «eso nunca lo hablamos» de memoria | Antes mira el fichero, git y las sesiones anteriores, y dice dónde ha buscado |
+| Lo que se dijo, más allá del resumen, quedaba enterrado en las transcripciones | `/memoria recall <texto>` busca en las sesiones anteriores del proyecto |
+| Al compactar una sesión larga se perdían decisiones sin guardar | El hook de `PreCompact` pide que el resumen las conserve, y se guardan justo después |
+| Una clave pegada podía quedarse en el fichero sin que nadie la viera | El hook de `SessionStart` avisa con el número de línea, sin repetir el valor |
 | En cada repo había que añadir a mano la línea de `.git/info/exclude` | Se añade sola, y avisa si el fichero llega a estar versionado |
 | El fichero crecía sin límite | A partir de unos 9 KB el hook carga un extracto, con las secciones más útiles primero, e indica lo que ha dejado fuera; `/memoria prune` recorta el fichero |
 
@@ -44,6 +47,7 @@ En un repo que no lo tiene, Claude se ofrece una vez a crearlo. Nunca lo crea si
 | `/memoria init` | Crea `_memoria.md` desde la plantilla y rellena lo que se puede comprobar |
 | `/memoria save`, «update memoria», «save where we are» | Actualiza Now, Done, Decisions, Open questions, Next y Running it |
 | `/memoria`, «where did we leave off» | Un resumen de cinco líneas |
+| `/memoria recall <texto>`, «why did we decide X» | Busca en las sesiones anteriores del proyecto y muestra pasajes con fecha |
 | `/memoria prune` | Condensa las entradas antiguas de Done y quita las preguntas ya resueltas |
 
 ## El fichero
@@ -71,7 +75,7 @@ En el repositorio hay un [ejemplo completo](https://github.com/aelena/claude-ski
 2. Añade el bloque de hooks de [`example-settings.json`](https://github.com/aelena/claude-skills/blob/main/memoria/example-settings.json) a `~/.claude/settings.json`. Añádelo sin sobrescribir; puede convivir con otros hooks.
 3. Reinicia Claude Code.
 
-Necesita `bash` y `git`, y en Windows basta con Git Bash. No usa `jq` ni accede a la red.
+Necesita `bash` y `git`, y en Windows basta con Git Bash. No usa `jq` ni accede a la red. `/memoria recall` necesita además Node, y llega hasta donde Claude Code conserve las transcripciones: 30 días por defecto.
 
 Los hooks son opcionales. Sin ellos la skill sigue funcionando en cualquier agente: leer el fichero al empezar la sesión y guardarlo al terminar están descritos como pasos normales. Lo que se pierde es la parte automática.
 

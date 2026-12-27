@@ -150,3 +150,25 @@ start_folder() {
     *) ;;
   esac
 }
+
+# secret_lines <file> — line numbers that look like they hold a credential, as
+# "12, 40" (at most ten). Never prints the value. Known key formats, private keys
+# and passwords inside URLs only: a loose "password=" match would cry wolf, and
+# so would the throwaway login of a database on this machine.
+secret_lines() {
+  sed -E 's#://[^[:space:]/@]*@(localhost|127\.0\.0\.1|\[::1\]|host\.docker\.internal)##g' "$1" 2>/dev/null \
+  | grep -nE \
+    -e '-----BEGIN [A-Z ]*PRIVATE KEY-----' \
+    -e '(^|[^A-Za-z0-9])(AKIA|ASIA)[0-9A-Z]{16}([^A-Za-z0-9]|$)' \
+    -e '(^|[^A-Za-z0-9])gh[pousr]_[A-Za-z0-9]{36}' \
+    -e '(^|[^A-Za-z0-9])github_pat_[A-Za-z0-9_]{40}' \
+    -e '(^|[^A-Za-z0-9])glpat-[A-Za-z0-9_-]{20}' \
+    -e '(^|[^A-Za-z0-9])sk-[A-Za-z0-9_-]{32}' \
+    -e '(^|[^A-Za-z0-9])[sr]k_live_[A-Za-z0-9]{20}' \
+    -e '(^|[^A-Za-z0-9])xox[abprs]-[A-Za-z0-9-]{20}' \
+    -e '(^|[^A-Za-z0-9])AIza[A-Za-z0-9_-]{35}' \
+    -e '(^|[^A-Za-z0-9])hf_[A-Za-z0-9]{30}' \
+    -e '(^|[^A-Za-z0-9])eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.' \
+    -e '://[^[:space:]:/@]+:[^[:space:]@/<>{}$*]{8,}@' \
+  | cut -d: -f1 | head -n 10 | paste -sd',' - | sed 's/,/, /g'
+}
