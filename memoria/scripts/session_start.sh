@@ -4,7 +4,8 @@
 # 1. Finds _memoria.md at the project root (git toplevel, else cwd).
 # 2. Keeps it out of git via .git/info/exclude — local, never committed.
 # 3. Rewrites the managed Resume block with this session's id, so the resume
-#    command is always the right one without anyone copying it by hand.
+#    command is always the right one without anyone copying it by hand. Records
+#    the folder it was started in, and drops sessions that can no longer be resumed.
 # 4. Prints the file to stdout, or an excerpt if it is too long; the harness adds
 #    it to Claude's context.
 #
@@ -26,6 +27,9 @@ session_id="$(json_field "$payload" session_id)"
 source_kind="$(json_field "$payload" source)"
 cwd="$(json_field "$payload" cwd)"
 [ -n "$cwd" ] || cwd="$PWD"
+transcript="$(json_field "$payload" transcript_path)"
+projects=""
+[ -n "$transcript" ] && projects="$(dirname "$(dirname "$transcript")")"
 
 root="$(project_root "$cwd")"
 file="$root/$MEMORIA_NAME"
@@ -68,27 +72,46 @@ END='<!-- memoria:resume:end -->'
 block_note=""
 if grep -q "$START" "$file"; then
   if [ -n "$session_id" ] && [ "$source_kind" != "compact" ]; then
-    # Earlier ids from the existing block, minus the current one, newest first.
-    earlier="$(sed -n "/$START/,/memoria:resume:end/p" "$file" \
-      | grep -oE '`[0-9a-f]{8}-[0-9a-f-]{27}` \([0-9-]+\)' \
-      | grep -v "$session_id" | head -n "$HISTORY" | paste -sd',' - | sed 's/,/, /g')"
-    # The previous "last session" moves into the history.
-    prev="$(sed -n "/$START/,/memoria:resume:end/p" "$file" \
-      | sed -n 's/.*\*\*Last session:\*\* `\([^`]*\)` (\([0-9-]*\).*/`\1` (\2)/p' | head -1)"
-    if [ -n "$prev" ] && ! printf '%s' "$prev" | grep -q "$session_id"; then
-      earlier="$(printf '%s%s' "$prev" "${earlier:+, $earlier}" | tr ',' '\n' | sed 's/^ *//' \
-        | awk '!seen[$0]++' | head -n "$HISTORY" | paste -sd',' - | sed 's/,/, /g')"
-    fi
+    # One "`id` (date)" or "`id` (date, `folder/`)" per line, newest first: the
+    # previous "last session", then the history. Drop this session, repeats, and
+    # sessions whose transcript is gone.
+    block="$(sed -n "/$START/,/memoria:resume:end/p" "$file" | tr -d '\r')"
+    prev="$(printf '%s\n' "$block" \
+      | sed -n 's/.*\*\*Last session:\*\* \(`[^`]*`\) (\([0-9-]*\).*/\1 (\2/p' | head -n 1)"
+    prev_dir="$(printf '%s\n' "$block" | sed -n 's/^- Resume with:.*(started in \(`[^`]*`\)).*/\1/p' | head -n 1)"
+    [ -n "$prev" ] && prev="$prev${prev_dir:+, $prev_dir})"
+    earlier="" kept=0 seen=" $session_id "
+    while IFS= read -r entry; do
+      [ -n "$entry" ] && [ "$kept" -lt "$HISTORY" ] || continue
+      id="${entry#\`}"; id="${id%%\`*}"
+      case "$seen" in *" $id "*) continue ;; esac
+      seen="$seen$id "
+      session_alive "$projects" "$id" || continue
+      earlier="${earlier:+$earlier, }$entry"; kept=$((kept + 1))
+    done <<EOF
+$prev
+$(printf '%s\n' "$block" | grep '^- Earlier sessions:' | grep -oE '`[0-9a-f]{8}-[0-9a-f-]{27}` \([0-9-]+(, `[^`]*`)?\)')
+EOF
+    # Candidates: where Claude Code says it is, then folders already recorded here
+    # (a resumed session may have changed directory since it started).
+    set -- "${CLAUDE_PROJECT_DIR:-}" "$cwd" "$root"
+    while IFS= read -r known; do
+      [ -n "$known" ] && set -- "$@" "$root/$known"
+    done <<EOF
+$(printf '%s\n' "$block" | grep -oE '`[^`]*/`' | tr -d '`')
+EOF
+    folder="$(start_folder "$root" "$transcript" "$@")"
+    from="this folder"; [ -n "$folder" ] && from="\`$folder/\`"
 
     tmp="$file.memoria.tmp"
     awk -v start="$START" -v end="$END" -v id="$session_id" -v day="$today" \
-        -v kind="${source_kind:-startup}" -v earlier="$earlier" '
+        -v kind="${source_kind:-startup}" -v earlier="$earlier" -v from="$from" '
       index($0, start) == 1 {
         print
         print "## Resume"
         print ""
         print "- **Last session:** `" id "` (" day ", " kind ")"
-        print "- Resume with: `claude --resume " id "` (run from this folder)"
+        print "- Resume with: `claude --resume " id "` (started in " from ")"
         if (earlier != "") print "- Earlier sessions: " earlier
         skip = 1; next
       }

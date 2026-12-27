@@ -14,7 +14,7 @@ So I kept telling Claude, in project after project: *keep an untracked `_memoria
 
 | By hand | With the skill |
 |---|---|
-| The resume id was whatever someone remembered to paste, often stale | The SessionStart hook writes the current id and keeps the last five |
+| The resume id was whatever someone remembered to paste, often stale | The SessionStart hook writes the current id and the folder it was started in, and keeps up to five earlier ones that can still be resumed |
 | Claude only read the file if told to | The hook injects it into context at startup, resume, `/clear` and after compaction |
 | A session that ended abruptly left no trace | The SessionEnd hook appends its commits under "Unlogged sessions" for the next one to fold in |
 | Each repo needed the `.git/info/exclude` line added by hand | Added automatically; warns if the file is ever tracked |
@@ -66,7 +66,7 @@ Environment variables, all optional:
 |---|---|---|
 | `MEMORIA_FILE` | `_memoria.md` | File name at the project root |
 | `MEMORIA_MAX_CHARS` | `9700` | Size of what is injected at session start, counted in bytes. Claude Code cuts hook output over 10,000 characters to a short preview, so keep it below that |
-| `MEMORIA_HISTORY` | `5` | Earlier session ids kept in the Resume block |
+| `MEMORIA_HISTORY` | `5` | Earlier session ids kept in the Resume block. Claude Code deletes transcripts after 30 days by default (`cleanupPeriodDays`); sessions whose transcript is gone are dropped from the list |
 | `MEMORIA_STATE_DIR` | `~/.claude/memoria` | Per-session state and `memoria.log` |
 
 ## Files
@@ -84,4 +84,4 @@ Hooks always exit 0 and log to `~/.claude/memoria/memoria.log`; a broken hook ne
 
 ## Part of claude-skills
 
-One of nine skills in [aelena/claude-skills](https://github.com/aelena/claude-skills). This one has its own page, with examples, at [aelena.com/claude-skills/skills/memoria](https://aelena.com/claude-skills/skills/memoria/) ([en español](https://aelena.com/claude-skills/es/skills/memoria/)); the [website](https://aelena.com/claude-skills/) covers all nine and builds the install command for any subset.
+One of ten skills in [aelena/claude-skills](https://github.com/aelena/claude-skills). This one has its own page, with examples, at [aelena.com/claude-skills/skills/memoria](https://aelena.com/claude-skills/skills/memoria/) ([en español](https://aelena.com/claude-skills/es/skills/memoria/)); the [website](https://aelena.com/claude-skills/) covers all ten and builds the install command for any subset.

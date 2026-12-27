@@ -6,8 +6,8 @@ Local working notes; untracked on purpose (excluded via `.git/info/exclude`). Ke
 ## Resume
 
 - **Last session:** `7f3c2a91-4b6e-4d2a-9c1f-2e8b5d0a6c34` (2026-10-14, startup)
-- Resume with: `claude --resume 7f3c2a91-4b6e-4d2a-9c1f-2e8b5d0a6c34` (run from this folder)
-- Earlier sessions: `0c4e9a12-77d1-4f0b-9b3e-5a1c2e8f6d40` (2026-10-13)
+- Resume with: `claude --resume 7f3c2a91-4b6e-4d2a-9c1f-2e8b5d0a6c34` (started in this folder)
+- Earlier sessions: `0c4e9a12-77d1-4f0b-9b3e-5a1c2e8f6d40` (2026-10-13, `src/backend/`)
 <!-- memoria:resume:end -->
 
 ## Now

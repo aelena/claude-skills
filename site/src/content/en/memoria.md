@@ -16,7 +16,7 @@ This skill turns that into something that happens without asking, and fixes the 
 
 | By hand | With the skill |
 |---|---|
-| The resume id was whatever someone remembered to paste, often stale | The `SessionStart` hook writes the current id and keeps the last five |
+| The resume id was whatever someone remembered to paste, often stale | The `SessionStart` hook writes the current id and the folder it was started in, and keeps up to five earlier ones that can still be resumed |
 | Claude only read the file if told to | The hook loads it into context at startup, on resume, after `/clear` and after compaction |
 | A session that ended abruptly left no trace | The `SessionEnd` hook appends its commits under "Unlogged sessions" for the next one to fold in |
 | Each repo needed the `.git/info/exclude` line added by hand | Added automatically, with a warning if the file is ever tracked |
@@ -80,7 +80,7 @@ Environment variables, all optional:
 |---|---|---|
 | `MEMORIA_FILE` | `_memoria.md` | File name at the project root |
 | `MEMORIA_MAX_CHARS` | `9700` | Size of what is loaded at session start, in bytes. Keep it below 10,000, where Claude Code cuts hook output to a short preview |
-| `MEMORIA_HISTORY` | `5` | Earlier session ids kept in the Resume block |
+| `MEMORIA_HISTORY` | `5` | Earlier session ids kept in the Resume block; those whose transcript is gone are dropped |
 | `MEMORIA_STATE_DIR` | `~/.claude/memoria` | Per-session state and `memoria.log` |
 
 ## What it will not do

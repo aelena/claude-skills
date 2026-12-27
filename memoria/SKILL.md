@@ -6,7 +6,7 @@ license: MIT
 compatibility: Any agent that can read and write files in a git project. The automatic loading and session-id stamping need Claude Code hooks, bash and a local install.
 metadata:
   author: aelena
-  version: "1.1.0"
+  version: "1.1.1"
 ---
 
 # memoria
@@ -17,7 +17,7 @@ An agent does not remember earlier sessions. Instruction files such as CLAUDE.md
 
 ## Starting a session
 
-**With the hooks installed (Claude Code).** A SessionStart hook finds `_memoria.md` at the git toplevel, makes sure git ignores it, rewrites the block between `<!-- memoria:resume:start` and `<!-- memoria:resume:end -->` with the current session id and resume command, and prints the file into context under a `[memoria]` header. A file too long to load whole arrives as an excerpt marked `PARTIAL VIEW`, which names the sections that were cut short or left out; read those in the file before relying on them or editing them. Never edit between those markers; the hook overwrites them.
+**With the hooks installed (Claude Code).** A SessionStart hook finds `_memoria.md` at the git toplevel, makes sure git ignores it, rewrites the block between `<!-- memoria:resume:start` and `<!-- memoria:resume:end -->` with the current session id, the resume command and the folder it was started in (dropping earlier sessions whose transcript no longer exists), and prints the file into context under a `[memoria]` header. A file too long to load whole arrives as an excerpt marked `PARTIAL VIEW`, which names the sections that were cut short or left out; read those in the file before relying on them or editing them. Never edit between those markers; the hook overwrites them.
 
 **Without the hooks (any agent).** At the start of work in a project, check for `_memoria.md` at the repository root and read it.
 

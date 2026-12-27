@@ -16,7 +16,7 @@ Esta skill convierte eso en algo que ocurre sin pedirlo, y arregla lo que fallab
 
 | A mano | Con la skill |
 |---|---|
-| El id para retomar era el que alguien se acordó de pegar, casi siempre antiguo | El hook de `SessionStart` escribe el id actual y conserva los cinco anteriores |
+| El id para retomar era el que alguien se acordó de pegar, casi siempre antiguo | El hook de `SessionStart` escribe el id actual y la carpeta donde empezó la sesión, y conserva hasta cinco anteriores que aún se puedan retomar |
 | Claude solo leía el fichero si se lo decías | El hook lo carga en el contexto al arrancar, al retomar, tras un `/clear` y tras una compactación |
 | Una sesión que terminaba de golpe no dejaba rastro | El hook de `SessionEnd` añade sus commits en «Unlogged sessions» para que la siguiente los incorpore |
 | En cada repo había que añadir a mano la línea de `.git/info/exclude` | Se añade sola, y avisa si el fichero llega a estar versionado |
@@ -81,7 +81,7 @@ Variables de entorno, todas opcionales:
 |---|---|---|
 | `MEMORIA_FILE` | `_memoria.md` | Nombre del fichero en la raíz del proyecto |
 | `MEMORIA_MAX_CHARS` | `9700` | Tamaño de lo que se carga al iniciar la sesión, en bytes. Mantenlo por debajo de 10.000, donde Claude Code recorta la salida del hook a una vista previa |
-| `MEMORIA_HISTORY` | `5` | Ids de sesiones anteriores que se conservan en el bloque Resume |
+| `MEMORIA_HISTORY` | `5` | Ids de sesiones anteriores que se conservan en el bloque Resume; se quitan las que ya no tienen transcripción |
 | `MEMORIA_STATE_DIR` | `~/.claude/memoria` | Estado por sesión y `memoria.log` |
 
 ## Lo que no hace

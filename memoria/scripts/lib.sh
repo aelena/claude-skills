@@ -122,3 +122,31 @@ memoria_excerpt() {
     }
   ' "$1"
 }
+
+# session_alive <projects-dir> <session-id> — is there still a transcript to
+# resume? Claude Code deletes old ones (30 days by default). When the projects
+# directory is unknown, assume yes: never drop an id on a guess.
+session_alive() {
+  [ -n "$1" ] && [ -d "$1" ] || return 0
+  local f
+  for f in "$1"/*/"$2.jsonl"; do [ -e "$f" ] && return 0; done
+  return 1
+}
+
+# start_folder <root> <transcript-path> <candidate>... — the folder the session
+# was started in, relative to <root>; empty when it is <root> itself. Claude Code names the transcript directory
+# after that folder, so the candidate whose name matches is the right one.
+start_folder() {
+  local root="$1" tdir pick="" c
+  tdir="$(basename "$(dirname "$2")")"; shift 2
+  for c in "$@"; do
+    c="${c//\\//}"; c="${c%/}"
+    [ -n "$c" ] || continue
+    [ -n "$pick" ] || pick="$c"
+    if [ "$(printf '%s' "$c" | sed 's/[^A-Za-z0-9]/-/g')" = "$tdir" ]; then pick="$c"; break; fi
+  done
+  case "$pick" in
+    "$root"/*) printf '%s' "${pick#"$root"/}" ;;
+    *) ;;
+  esac
+}

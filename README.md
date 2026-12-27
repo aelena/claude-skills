@@ -144,6 +144,11 @@ Built by [Antonio Elena](https://aelena.com). Advisory work at [sig-intent.com](
 
 ## Changelog
 
+### 2026-12-27: `memoria` 1.1.1, a Resume block you can trust
+
+- **Dead sessions are dropped.** Claude Code deletes transcripts after 30 days by default, and the list of earlier sessions kept ids that could no longer be resumed.
+- **The start folder is recorded**, as in ``(started in `src/backend/`)``. The old text said to run the command from the project folder, but `claude --resume <id>` works from any folder.
+
 ### 2026-12-27: `memoria` 1.1.0 loads long files properly
 
 - **The bug:** Claude Code replaces hook output over 10,000 characters with a 2,000-character preview. The hook's limit was 400 lines, so a longer `_memoria.md` lost most of its content, usually including Decisions, Open questions and Next, and nothing told Claude to read the rest.
