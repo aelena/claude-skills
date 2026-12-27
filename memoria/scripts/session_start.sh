@@ -5,7 +5,8 @@
 # 2. Keeps it out of git via .git/info/exclude — local, never committed.
 # 3. Rewrites the managed Resume block with this session's id, so the resume
 #    command is always the right one without anyone copying it by hand.
-# 4. Prints the file to stdout; the harness adds it to Claude's context.
+# 4. Prints the file to stdout, or an excerpt if it is too long; the harness adds
+#    it to Claude's context.
 #
 # Runs on startup, resume, /clear and after compaction. Always exits 0.
 
@@ -15,7 +16,9 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$HERE/lib.sh"
 exec 2>>"$MEMORIA_LOG"
 
-MAX_LINES="${MEMORIA_MAX_LINES:-400}"
+MAX_CHARS="${MEMORIA_MAX_CHARS:-9700}"
+case "$MAX_CHARS" in ''|*[!0-9]*) MAX_CHARS=9700 ;; esac
+[ "$MAX_CHARS" -ge 3000 ] || MAX_CHARS=3000
 HISTORY="${MEMORIA_HISTORY:-5}"
 
 payload="$(cat)"
@@ -98,16 +101,28 @@ else
 fi
 
 # --- inject ------------------------------------------------------------------
-lines="$(wc -l < "$file" | tr -d ' ')"
-echo "[memoria] Project memory from $file (session $session_id, source ${source_kind:-startup})."
-echo "Read it before answering. In your first reply give the user a one-line 'where we left off' (last Done item, top Next item, any open question). If an 'Unlogged sessions' section exists, fold it into Done and delete it. Keep this file current per the memoria skill; never write secret values into it."
-[ -n "$git_note" ] && echo "$git_note"
-[ -n "$block_note" ] && echo "$block_note"
-echo "----- $MEMORIA_NAME -----"
-head -n "$MAX_LINES" "$file"
-if [ "$lines" -gt "$MAX_LINES" ]; then
-  echo "----- truncated at $MAX_LINES of $lines lines; Read the file for the rest, and prune it (memoria skill, 'Keep it lean') -----"
-else
+# Claude Code replaces hook output over 10,000 characters with a 2,000-character
+# preview, so stay under that: the whole file if it fits, else an excerpt.
+header="[memoria] Project memory from $file (session $session_id, source ${source_kind:-startup}).
+Read it before answering. In your first reply give the user a one-line 'where we left off' (last Done item, top Next item, any open question). If an 'Unlogged sessions' section exists, fold it into Done and delete it. Keep this file current per the memoria skill; never write secret values into it."
+[ -n "$git_note" ] && header="$header
+$git_note"
+[ -n "$block_note" ] && header="$header
+$block_note"
+
+size="$(wc -c < "$file" | tr -d ' ')"
+used="$(printf '%s' "$header" | wc -c | tr -d ' ')"
+room=$(( MAX_CHARS - used - 100 ))   # 100 for the separator lines
+
+printf '%s\n' "$header"
+if [ "$size" -le "$room" ]; then
+  echo "----- $MEMORIA_NAME -----"
+  cat "$file"
   echo "----- end $MEMORIA_NAME -----"
+else
+  echo "PARTIAL VIEW: the file is $size bytes, too long to load whole. Before relying on, answering from or editing a section that is cut short or left out below, read that section in the file. Tell the user once that it has outgrown the limit and offer to prune it (memoria skill, 'Keep it lean')."
+  echo "----- $MEMORIA_NAME (excerpt) -----"
+  memoria_excerpt "$file" $(( room - 350 ))
+  echo "----- end of excerpt -----"
 fi
 exit 0

@@ -144,6 +144,12 @@ Built by [Antonio Elena](https://aelena.com). Advisory work at [sig-intent.com](
 
 ## Changelog
 
+### 2026-12-27: `memoria` 1.1.0 loads long files properly
+
+- **The bug:** Claude Code replaces hook output over 10,000 characters with a 2,000-character preview. The hook's limit was 400 lines, so a longer `_memoria.md` lost most of its content, usually including Decisions, Open questions and Next, and nothing told Claude to read the rest.
+- **The fix:** a file up to about 9 KB loads whole. A longer one loads as an excerpt within the limit: Now, Next, Open questions and Decisions first, then the latest Done entry, then what fits. It lists what was cut short or left out and tells Claude to read those sections before relying on them.
+- **`MEMORIA_MAX_CHARS`** (default 9700) replaces `MEMORIA_MAX_LINES`, which is no longer read.
+
 ### 2026-12-20: `project-brain`, the tenth skill
 
 A structured, version-controlled memory for work that lasts weeks, kept apart from the product code.

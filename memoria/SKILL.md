@@ -6,7 +6,7 @@ license: MIT
 compatibility: Any agent that can read and write files in a git project. The automatic loading and session-id stamping need Claude Code hooks, bash and a local install.
 metadata:
   author: aelena
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # memoria
@@ -17,7 +17,7 @@ An agent does not remember earlier sessions. Instruction files such as CLAUDE.md
 
 ## Starting a session
 
-**With the hooks installed (Claude Code).** A SessionStart hook finds `_memoria.md` at the git toplevel, makes sure git ignores it, rewrites the block between `<!-- memoria:resume:start` and `<!-- memoria:resume:end -->` with the current session id and resume command, and prints the file into context under a `[memoria]` header. Never edit between those markers; the hook overwrites them.
+**With the hooks installed (Claude Code).** A SessionStart hook finds `_memoria.md` at the git toplevel, makes sure git ignores it, rewrites the block between `<!-- memoria:resume:start` and `<!-- memoria:resume:end -->` with the current session id and resume command, and prints the file into context under a `[memoria]` header. A file too long to load whole arrives as an excerpt marked `PARTIAL VIEW`, which names the sections that were cut short or left out; read those in the file before relying on them or editing them. Never edit between those markers; the hook overwrites them.
 
 **Without the hooks (any agent).** At the start of work in a project, check for `_memoria.md` at the repository root and read it.
 
@@ -49,7 +49,7 @@ Edit the file in place; do not rewrite it from scratch. In order:
 
 1. **Now**: replace with the current state: branch, the half-finished change, the file and function you were in, whether tests pass. Empty it if nothing is in flight.
 2. **Done**: add a dated heading (`### 2026-10-16`) or extend today's. One bullet per thing that shipped, with the commit short hash. Past tense and specific: "SerpAPI quota errors surface as 502", not "improved error handling".
-3. **Decisions**: anything decided, deferred, frozen or rejected, with the reason, in the user's words where possible. A decision without a reason gets argued again.
+3. **Decisions**: anything decided, deferred, frozen or rejected, with the reason, in the user's words where possible. A decision without a reason gets argued again. Newest first, because an excerpt keeps the top of the section.
 4. **Open questions**: what is waiting on the user or on the world. Remove those answered this session and move the answers to Decisions.
 5. **Next**: numbered, imperative, each doable in a sitting. Reorder as needed; delete what is done, since it is now in Done.
 6. **Running it**: add any command, port, env var name or quirk learned the hard way this session. This is where a future session saves the most time.
@@ -66,8 +66,9 @@ Then tell the user in one line that memoria is updated. Save without being asked
 
 ## Keep it lean
 
-A file read in full every session has to earn every line (the hook injects at most 400, `MEMORIA_MAX_LINES`). When Done passes about 40 bullets, or on `prune`:
+A file read every session has to earn every line. Claude Code accepts 10,000 characters from a hook, so the whole file loads only up to about 9 KB. Past that, the hook loads an excerpt: Now, Next, Open questions and Decisions first, then the latest Done entry, then whatever else fits. When the `[memoria]` header says `PARTIAL VIEW`, when Done passes about 40 bullets, or on `prune`:
 
+- Cut Now back to the present: what is finished goes to Done, what is planned to Next.
 - Collapse Done entries older than two weeks into one line per period ("2026-09: auth rebuilt, deps modernised").
 - Move stable facts out of Done into Running it or Repo.
 - Delete answered questions and finished Next items.

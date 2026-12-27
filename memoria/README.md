@@ -18,7 +18,7 @@ So I kept telling Claude, in project after project: *keep an untracked `_memoria
 | Claude only read the file if told to | The hook injects it into context at startup, resume, `/clear` and after compaction |
 | A session that ended abruptly left no trace | The SessionEnd hook appends its commits under "Unlogged sessions" for the next one to fold in |
 | Each repo needed the `.git/info/exclude` line added by hand | Added automatically; warns if the file is ever tracked |
-| The file grew without bound | A 400-line injection cap and a `/memoria prune` routine |
+| The file grew without bound | Past about 9 KB the hook loads an excerpt, most useful sections first, and says what it left out; `/memoria prune` trims the file |
 
 It is the private twin of a `.flowtrack` file: `.flowtrack` is committed and points at the portfolio record; `_memoria.md` is never committed and holds the workbench.
 
@@ -65,7 +65,7 @@ Environment variables, all optional:
 | Variable | Default | Meaning |
 |---|---|---|
 | `MEMORIA_FILE` | `_memoria.md` | File name at the project root |
-| `MEMORIA_MAX_LINES` | `400` | Lines injected at session start |
+| `MEMORIA_MAX_CHARS` | `9700` | Size of what is injected at session start, counted in bytes. Claude Code cuts hook output over 10,000 characters to a short preview, so keep it below that |
 | `MEMORIA_HISTORY` | `5` | Earlier session ids kept in the Resume block |
 | `MEMORIA_STATE_DIR` | `~/.claude/memoria` | Per-session state and `memoria.log` |
 

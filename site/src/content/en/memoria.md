@@ -20,7 +20,7 @@ This skill turns that into something that happens without asking, and fixes the 
 | Claude only read the file if told to | The hook loads it into context at startup, on resume, after `/clear` and after compaction |
 | A session that ended abruptly left no trace | The `SessionEnd` hook appends its commits under "Unlogged sessions" for the next one to fold in |
 | Each repo needed the `.git/info/exclude` line added by hand | Added automatically, with a warning if the file is ever tracked |
-| The file grew without bound | A 400-line cap on what is loaded, and a `/memoria prune` routine |
+| The file grew without bound | Past about 9 KB the hook loads an excerpt, most useful sections first, and says what it left out; `/memoria prune` trims the file |
 
 ## What a session looks like
 
@@ -79,7 +79,7 @@ Environment variables, all optional:
 | Variable | Default | Meaning |
 |---|---|---|
 | `MEMORIA_FILE` | `_memoria.md` | File name at the project root |
-| `MEMORIA_MAX_LINES` | `400` | Lines loaded at session start |
+| `MEMORIA_MAX_CHARS` | `9700` | Size of what is loaded at session start, in bytes. Keep it below 10,000, where Claude Code cuts hook output to a short preview |
 | `MEMORIA_HISTORY` | `5` | Earlier session ids kept in the Resume block |
 | `MEMORIA_STATE_DIR` | `~/.claude/memoria` | Per-session state and `memoria.log` |
 

@@ -32,3 +32,93 @@ file_mtime() {
 status_hash() {
   git -C "$1" status --porcelain 2>/dev/null | cksum | cut -d' ' -f1
 }
+
+# memoria_excerpt <file> <bytes> — the parts of a too-long file that matter most
+# at session start, in at most <bytes>. Prints an index of what is whole, cut or
+# left out, then the sections in priority order. Each priority section has a
+# guaranteed share, so a huge "Now" cannot push out "Next"; space a section does
+# not need goes to the others. Done contributes only its latest dated entry.
+#
+# LC_ALL=C makes awk count bytes, which is never less than characters. Lines are
+# only ever cut at a space, so a multi-byte character is never split.
+memoria_excerpt() {
+  LC_ALL=C awk -v budget="$2" '
+    function rank_of(t) {
+      t = tolower(t)
+      if (t ~ /^now/) return 1
+      if (t ~ /^next/) return 2
+      if (t ~ /^open questions/) return 3
+      if (t ~ /^decisions/) return 4
+      if (t ~ /^unlogged/) return 5
+      if (t ~ /^done/) return 6
+      if (t ~ /^running/) return 7
+      if (t ~ /^repo/) return 8
+      if (t ~ /^resume/) return 0      # the header already gives the session id
+      return 9
+    }
+    function add(list, item) { return list == "" ? item : list ", " item }
+    function emit(i, room,    k, part, p) {
+      for (k = 1; k <= cnt[i]; k++) {
+        if (length(line[i, k]) + 1 <= room) {
+          print line[i, k]; room -= length(line[i, k]) + 1; continue
+        }
+        if (room > 120) {
+          part = substr(line[i, k], 1, room - 8)
+          for (p = length(part); p > 0 && substr(part, p, 1) != " "; p--) ;
+          if (p > 0) print substr(part, 1, p) "[...]"
+        }
+        return
+      }
+    }
+    BEGIN {
+      share[1] = 2400; share[2] = 1500; share[3] = 1200
+      share[4] = 1500; share[5] = 500; share[6] = 700
+      n = 0; title[0] = "(top of file)"; rank[0] = 9
+    }
+    { sub(/\r$/, "") }
+    /^[ \t]*```/ { fence = !fence }
+    !fence && /^## / {
+      n++; title[n] = substr($0, 4); rank[n] = rank_of(title[n])
+      latest = ""; keep = 1
+    }
+    !fence && rank[n] == 6 && /^### / {
+      dated = match($0, /[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/)
+      day = dated ? substr($0, RSTART, 10) : ""
+      older[n]++
+      if (latest == "" || day > latest) {
+        # Restart the section with this entry only.
+        latest = (day == "" ? "0" : day); cnt[n] = 1; size[n] = length(line[n, 1]) + 1; keep = 1
+      } else keep = 0
+    }
+    rank[n] == 6 && !keep { next }
+    { line[n, ++cnt[n]] = $0; size[n] += length($0) + 1 }
+    END {
+      left = budget - 700                # room for the index
+      for (i = 0; i <= n; i++) left -= length(title[i])
+      scale = left < 7800 ? left / 7800 : 1
+      if (scale < 0) scale = 0
+      for (i = 0; i <= n; i++) if (rank[i] >= 1 && rank[i] <= 6) {
+        s = int(share[rank[i]] * scale)
+        give[i] = size[i] < s ? size[i] : s
+        if (give[i] > left) give[i] = left
+        left -= give[i]
+      }
+      for (r = 1; r <= 9; r++) for (i = 0; i <= n; i++) if (rank[i] == r && cnt[i]) {
+        more = size[i] - give[i]; if (more > left) more = left
+        if (r > 6 && more < size[i] && more < 300) more = 0
+        give[i] += more; left -= more
+      }
+      for (r = 1; r <= 9; r++) for (i = 0; i <= n; i++) if (rank[i] == r && cnt[i]) {
+        if (!give[i]) out = add(out, title[i])
+        else if (give[i] < size[i]) cut = add(cut, title[i])
+        else if (older[i] > 1) cut = add(cut, title[i] " (latest entry only)")
+        else whole = add(whole, title[i])
+      }
+      if (whole != "") print "Shown whole: " whole "."
+      if (cut != "") print "Cut short: " cut "."
+      if (out != "") print "Left out: " out "."
+      for (r = 1; r <= 9; r++) for (i = 0; i <= n; i++)
+        if (rank[i] == r && give[i]) { print ""; emit(i, give[i]) }
+    }
+  ' "$1"
+}
